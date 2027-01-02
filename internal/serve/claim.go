@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/sys/unix"
@@ -116,13 +117,27 @@ func (h *NautHost) claim(unit string) (reconcile.Released, error) {
 	return c.released(), nil
 }
 
+// unlocked are the units that this serve has without the lock that all state folders share, by its controller or by the serve.
+func (h *NautHost) unlocked() []string {
+	out := h.Sup.Unlocked()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for u, o := range h.shared {
+		if !o.has.Load() {
+			out = append(out, "unit:"+u)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 // nobodyHas is nil when no run of any state folder on this machine holds the lock at path. It takes the lock alone and lets go
 // of it at once: a run that starts waits only a moment for it (waitShared), and would go on without it.
 func (h *NautHost) nobodyHas(path string) error {
 	if path == "" {
 		return noClaim(contract.NoClaimNoLock, "this system has no id, so a controller that another reef serve on this machine left running can't be told")
 	}
-	if runs := h.Sup.Unlocked(); len(runs) > 0 {
+	if runs := h.unlocked(); len(runs) > 0 {
 		return noClaim(contract.NoClaimNoLock, "%s runs without the lock in %s that shows it to every reef serve on this machine. %s", strings.Join(runs, ", "), filepath.Dir(path), lockCure)
 	}
 	f, err := openShared(path)

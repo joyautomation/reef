@@ -533,6 +533,104 @@ func TestNoStartAfterAClaim(t *testing.T) {
 	}
 }
 
+// Another serve on this machine, with a state folder of its own, has the unit: no claim at any moment, also while there is no
+// process of it to see.
+func TestNoClaimBesideAnotherServe(t *testing.T) {
+	other := func(t *testing.T, g *releaseRig, naut string) *NautHost {
+		t.Helper()
+		b, _ := fakeHost(t)
+		b.SystemLocks = g.h.SystemLocks
+		if naut != "" {
+			if err := os.WriteFile(b.Naut, []byte(naut), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return b
+	}
+	none := func(t *testing.T, g *releaseRig) {
+		t.Helper()
+		if _, err := g.h.Claim("u"); err == nil {
+			t.Fatal("claimed, and the other serve has it")
+		}
+	}
+
+	t.Run("its controller ends again and again", func(t *testing.T) {
+		g := released(t)
+		b := other(t, g, "#!/bin/sh\nexit 1\n")
+		if err := b.Start(t.Context(), "u", "c1"); err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, "two runs", func() bool { s := b.Sup.Statuses(); return len(s) == 1 && s[0].Restarts >= 2 })
+		for end := time.Now().Add(1500 * time.Millisecond); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			none(t, g)
+		}
+		b.Stop("u")
+		g.yes()
+	})
+	t.Run("in the middle of a start", func(t *testing.T) {
+		g := released(t)
+		b := other(t, g, "")
+		n := 0
+		look := func() { n++; none(t, g) }
+		clear, export := b.MayStart, b.Export
+		b.MayStart = func(context.Context, string, string) error { look(); return nil } // clear is over
+		b.Export = func(ctx context.Context, commit, dst string) error { look(); return export(ctx, commit, dst) }
+		at(t, "copied", look)
+		if err := b.Start(t.Context(), "u", "c1"); err != nil || n != 3 {
+			t.Fatal(n, err)
+		}
+		b.MayStart = clear
+		none(t, g)
+		b.Stop("u")
+		g.yes()
+	})
+	t.Run("a start that fails", func(t *testing.T) {
+		g := released(t)
+		b := other(t, g, "")
+		no := errors.New("no")
+		b.MayStart = func(context.Context, string, string) error { none(t, g); return no }
+		if err := b.Start(t.Context(), "u", "c1"); !errors.Is(err, no) {
+			t.Fatal(err)
+		}
+		g.yes()
+		b.MayStart = nil
+		b.Sup = NewSupervisor(nil) // it starts nothing
+		if err := b.Start(t.Context(), "u", "c1"); err == nil {
+			t.Fatal("it started")
+		}
+		g.yes()
+	})
+	t.Run("somebody has the lock alone at the start", func(t *testing.T) {
+		was := lockAgain
+		lockAgain = 20 * time.Millisecond
+		t.Cleanup(func() { lockAgain = was })
+		g := released(t)
+		b := other(t, g, "#!/bin/sh\nexit 1\n") // so it isn't its controller that has the lock later
+		f, err := openShared(b.lock("u").Shared)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := unix.Flock(int(f.Fd()), unix.LOCK_EX); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.Start(t.Context(), "u", "c1"); err != nil {
+			t.Fatal(err)
+		}
+		if got := b.unlocked(); !slices.Equal(got, []string{"unit:u"}) {
+			t.Errorf("%q", got)
+		}
+		unix.Flock(int(f.Fd()), unix.LOCK_UN)
+		waitFor(t, "the serve to have it", func() bool { return b.shared["u"].has.Load() })
+		for range 20 {
+			none(t, g)
+			time.Sleep(10 * time.Millisecond)
+		}
+		b.Stop("u")
+		g.yes()
+	})
+}
+
 func TestRan(t *testing.T) {
 	g := newReleaseRig(t, `{"a":1}`, "")
 	for range 2 { // while it runs, and after

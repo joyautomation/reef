@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -16,6 +17,10 @@ import (
 // left running. So each run also holds a lock at a place that all of them know, by the system's id and the unit. They hold
 // it together (shared), so it keeps no run from starting. Who can take it alone knows that no run of the unit is left on
 // this machine. A container with a /run of its own doesn't see it.
+//
+// A serve holds it too, for as long as it has the unit (hold): from before it does anything for a start until the unit is
+// stopped. Between two runs of a controller that ends by itself, and while a start is under way, there is no process to see.
+// An older Reef's serve doesn't do that.
 
 // SharedLocks is NautHost.SystemLocks for the system with this id, "" for none.
 func SharedLocks(system string) string {
@@ -76,9 +81,43 @@ func openShared(path string) (*os.File, error) {
 	return f, nil
 }
 
+// hold is the lock as the serve has it. One that couldn't be had is tried for until drop.
+type hold struct {
+	f           *os.File
+	has         atomic.Bool
+	ended, done chan struct{}
+}
+
+func holdShared(ctx context.Context, path string) *hold {
+	f, has := shareLock(ctx, path)
+	o := &hold{f: f, ended: make(chan struct{}), done: make(chan struct{})}
+	o.has.Store(has || path == "")
+	if f == nil || has {
+		close(o.done)
+		return o
+	}
+	go func() {
+		defer close(o.done)
+		if lockLater(f, o.ended) {
+			unshared.Delete(path)
+			o.has.Store(true)
+		}
+	}()
+	return o
+}
+
+// drop lets go of it, once.
+func (o *hold) drop() {
+	close(o.ended)
+	<-o.done
+	if o.f != nil {
+		o.f.Close()
+	}
+}
+
 // lockLater is for a run that started with f and without the lock on it. The child has the same open file, and the lock is on
-// that and not on a process: taken here, the child has it until it ends, whatever becomes of this process. It returns with
-// true once it is, and with false when ended is closed first.
+// that and not on a process: taken here, the child has it until it ends, whatever becomes of this process. A hold is such a
+// file without a child. It returns with true once it is, and with false when ended is closed first.
 func lockLater(f *os.File, ended <-chan struct{}) bool {
 	t := time.NewTicker(lockAgain)
 	defer t.Stop()
