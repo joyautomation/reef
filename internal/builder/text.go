@@ -679,6 +679,17 @@ func Collided(cs []CaseCollision) *store.Flag {
 	return &store.Flag{Kind: store.FlagCaseCollision, Severity: store.Red, Detail: detail, Paths: names}
 }
 
+// What the protected-path flag says of a path that ingest refused. ofRefusal knows it by these.
+const (
+	refusedProtected = "a protected path was refused: the change keeps main's version"
+	refusedApprovers = WhyApprovers + ": what the agent did to it was refused, and main's version stays"
+)
+
+// ofRefusal says whether f is about a protected path that ingest refused, and not about one that the change has.
+func ofRefusal(f store.Flag) bool {
+	return f.Kind == store.FlagProtected && (f.Detail == refusedProtected || f.Detail == refusedApprovers)
+}
+
 // Flags computes the card's flags from the change since the request's base
 // and from the round. Nothing here comes from the agent's word.
 func Flags(r store.Request, changed []string, ing Ingested, round store.Round, keys []KeyChange) []store.Flag {
@@ -726,7 +737,7 @@ func Flags(r store.Request, changed []string, ing Ingested, round store.Round, k
 			}
 		}
 		if len(protRefused) > 0 {
-			add(store.FlagProtected, store.Red, "a protected path was refused: the change keeps main's version", protRefused[:min(len(protRefused), runnerapi.RefusedShown)])
+			add(store.FlagProtected, store.Red, refusedProtected, protRefused[:min(len(protRefused), runnerapi.RefusedShown)])
 		}
 		var signers []string
 		for _, x := range ing.Refused {
@@ -735,7 +746,7 @@ func Flags(r store.Request, changed []string, ing Ingested, round store.Round, k
 			}
 		}
 		if len(signers) > 0 {
-			add(store.FlagProtected, store.Red, WhyApprovers+": what the agent did to it was refused, and main's version stays", signers[:min(len(signers), runnerapi.RefusedShown)])
+			add(store.FlagProtected, store.Red, refusedApprovers, signers[:min(len(signers), runnerapi.RefusedShown)])
 		}
 	}
 	// Known tool output (node_modules, retain.json, ...) is skipped

@@ -1371,8 +1371,8 @@ func (b *Builder) gateFix(ctx context.Context, r store.Request, steps []store.Ga
 // latest round that isn't a gate-fix round, and the gate-fix rounds after it.
 // addFlag adds f unless a flag of its kind is there already.
 // rebaseFlags are a rebase round's flags: those computed from the rebased
-// change, the ones that came from the run (refused, skipped, timed out,
-// over budget), and rebase-moved if the change is not what the reviewer
+// change, the ones that came from the run (refused, also of a protected path,
+// skipped, timed out, over budget), and rebase-moved if the change is not what the reviewer
 // saw: a path they didn't see, or a flag that changed.
 func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys []KeyChange, needs *store.Flag, clashes []CaseCollision, topology string, removed []store.Flag, round store.Round, seen []string) []store.Flag {
 	fresh := append(slices.Clone(removed), withTopology(Flags(x, changed, Ingested{}, round, keys), topology)...)
@@ -1390,6 +1390,12 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 	}
 	if f := Collided(clashes); f != nil {
 		fresh = append(fresh, *f)
+	}
+	// What ingest refused isn't in the change, so nothing above finds it again. It is as the reviewer saw it.
+	for _, f := range x.Flags {
+		if ofRefusal(f) {
+			fresh = append(fresh, f)
+		}
 	}
 	sig := func(fl []store.Flag) string {
 		var parts []string
