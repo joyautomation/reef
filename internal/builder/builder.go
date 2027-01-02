@@ -1311,6 +1311,11 @@ func (b *Builder) toGating(ctx context.Context, id string, ing Ingested, round f
 		for _, f := range also {
 			f(x)
 		}
+		if openDrawing(x) == nil { // that round can be taken out again with its commit, and what it settled with it
+			if err := b.settleBacks(ctx, x, ing.Commit); err != nil { // one that stays counts for nothing: live
+				b.Logf("builder: %s: the values that were taken back: %v", id, err)
+			}
+		}
 		if f := TestsChanged(diffs); f != nil {
 			x.Flags = append(x.Flags, *f)
 		}
@@ -1957,6 +1962,11 @@ func (b *Builder) approved(ctx context.Context, r store.Request) error {
 		stands, err := b.standsMoved(ctx, r.Base, r.Latest().Commit, head, rp.Commit, diffs)
 		if err != nil {
 			return err
+		}
+		if why, err := b.valuesMoved(ctx, r, head, rp.Commit); err != nil {
+			return err
+		} else if why != "" {
+			stands = why
 		}
 		now := b.Now().UTC()
 		rebase = func(x *store.Request) {

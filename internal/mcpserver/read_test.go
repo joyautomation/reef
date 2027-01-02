@@ -375,6 +375,14 @@ func aDetail() api.Detail {
 	return d
 }
 
+func TestTheAgentsWordsStayAfterValues(t *testing.T) {
+	d := aDetail()
+	d.Rounds = append(d.Rounds, store.Round{N: 3, Kind: store.RoundValues, Agent: builder.ReefAgent, Commit: "c2", Final: &store.FinalMessage{Summary: "The values that a person set."}})
+	if s := viewRequest(d).Summary; s == nil || s.Text != "Added a trip." || s.By != byAgent {
+		t.Errorf("%+v", s)
+	}
+}
+
 // A line about screens is whole: how many more pages there are stands at its end.
 func TestScreensAreWhole(t *testing.T) {
 	d := aDetail()
