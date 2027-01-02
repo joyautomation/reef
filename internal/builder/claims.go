@@ -105,14 +105,8 @@ func claimsOf(was, is []byte, unread []store.Flag) (out []store.Flag) {
 	return out
 }
 
-// shownPath is a path in the design for a sentence, in quotes when it isn't plain.
-func shownPath(s string) string {
-	s, cut := cutText(s, 100)
-	if strings.ContainsFunc(s, func(r rune) bool { return r != '[' && r != ']' && odd(string(r)) }) {
-		return inQuotesTo(s, 100) + cut
-	}
-	return s + cut
-}
+// shownPath is a path in the design for a sentence. It is always in quotes: its words are the agent's.
+func shownPath(s string) string { return inQuotesTo(s, 100) }
 
 // claimList is the sentence with as much of the list as it has room for, and how many more there are.
 func claimList(says string, list []string, all int) string {

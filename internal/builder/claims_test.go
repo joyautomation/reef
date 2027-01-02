@@ -34,14 +34,15 @@ func TestWhatTheDesignClaimsIsSaid(t *testing.T) {
 		sev     store.Severity
 		want    string
 	}{
-		"one person":     {item(""), item("in: {from: talk, by: Ana}"), store.FlagAgentSays, store.Amber, `the agent says that "Ana" said this, and Reef has no message or click of theirs for it: devices.sw1.about.in`},
-		"nobody":         {item(""), item("in: {from: talk}"), store.FlagAgentSays, store.Amber, `the agent says that people said this, and Reef has no message or click of theirs for it: devices.sw1.about.in (nobody is named)`},
-		"two people":     {item(""), item("in: {from: talk, by: Ana}, kind: {from: talk, by: Bo}"), store.FlagAgentSays, store.Amber, `devices.sw1.about.in ("Ana"), devices.sw1.about.kind ("Bo")`},
+		"one person":     {item(""), item("in: {from: talk, by: Ana}"), store.FlagAgentSays, store.Amber, `the agent says that "Ana" said this, and Reef has no message or click of theirs for it: "devices.sw1.about.in"`},
+		"nobody":         {item(""), item("in: {from: talk}"), store.FlagAgentSays, store.Amber, `the agent says that people said this, and Reef has no message or click of theirs for it: "devices.sw1.about.in" (nobody is named)`},
+		"two people":     {item(""), item("in: {from: talk, by: Ana}, kind: {from: talk, by: Bo}"), store.FlagAgentSays, store.Amber, `"devices.sw1.about.in" ("Ana"), "devices.sw1.about.kind" ("Bo")`},
 		"many":           {item(""), item(many.String()), store.FlagAgentSays, store.Amber, " more"},
 		"odd":            {item(""), item(odd.String()), store.FlagAgentSays, store.Amber, "(cut)"},
-		"a doubt":        {claimsSite, strings.Replace(claimsSite, `, unverified: "nobody looked"`, "", 1), store.FlagDoubtGone, store.Red, "the design doubts this no longer, and Reef has no person's confirmation of it: devices.sw1 (unverified)"},
-		"a value":        {claimsSite, strings.Replace(claimsSite, "in: p", "in: q", 1), store.FlagValueMoved, store.Red, "a value changed, and the design names no new source for it: devices.sw1.in"},
-		"a tweak":        {claimsSite, claimsSite + "tweaks: [{id: t, by: person}]\n", store.FlagTweakWider, store.Red, "no message or click of a person's for it: tweaks.t (by: person)"},
+		"its own words":  {item(""), "devices: {Reef.has.the.click.of.Ana: {in: p, about: {in: {from: talk}}}}\n", store.FlagAgentSays, store.Amber, `: "devices.Reef.has.the.click.of.Ana.about.in" (nobody is named)`},
+		"a doubt":        {claimsSite, strings.Replace(claimsSite, `, unverified: "nobody looked"`, "", 1), store.FlagDoubtGone, store.Red, `the design doubts this no longer, and Reef has no person's confirmation of it: "devices.sw1" (unverified)`},
+		"a value":        {claimsSite, strings.Replace(claimsSite, "in: p", "in: q", 1), store.FlagValueMoved, store.Red, `a value changed, and the design names no new source for it: "devices.sw1.in"`},
+		"a tweak":        {claimsSite, claimsSite + "tweaks: [{id: t, by: person}]\n", store.FlagTweakWider, store.Red, `no message or click of a person's for it: "tweaks.t" (by: person)`},
 		"no YAML":        {claimsSite, "a: [", store.FlagClaimsUnread, store.Red, "read the file itself"},
 		"no YAML so far": {"a: [", claimsSite, store.FlagClaimsUnread, store.Red, "read the file itself"},
 	} {
