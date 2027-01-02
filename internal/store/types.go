@@ -411,6 +411,18 @@ type Round struct {
 	// that round runs. It is never shown.
 	Drawing     *Drawing     `json:"drawing,omitempty"`
 	DrawingBack *DrawingBack `json:"drawing_back,omitempty"`
+	// ValuesBack is what the request goes back to when the checks can't be run with the values that a person set in
+	// this round's commit. It counts until the round has a result, and is never shown.
+	ValuesBack *ValuesBack `json:"values_back,omitempty"`
+}
+
+// ValuesBack is the change from before a person's values went into it.
+type ValuesBack struct {
+	Flags  []Flag `json:"flags"` // the request's then
+	Commit string `json:"commit"`
+	Tree   string `json:"tree"`
+	// Had are those of which that change had a number of theirs already: in Over.
+	Had []SetValue `json:"had,omitempty"`
 }
 
 // Drawing says what became of the warnings about a drawing that the checks of a round gave.
@@ -625,9 +637,14 @@ type SetValue struct {
 	// Back: they took their value back once a commit had it. Value is then what the files said before, and it goes off
 	// the list when a commit has that.
 	Back bool `json:"back,omitempty"`
+	// Agent is another number that an agent's round wrote after they set theirs: its proposal. Reef wrote theirs over
+	// it, and Was.Value is that number then.
+	Agent string `json:"agent,omitempty"`
+	// Aside is only in a decision: why this one doesn't fit the change any more, although its files still have the number.
+	Aside string `json:"aside,omitempty"`
 }
 
-// ValueWas is what the files said of a value when a person set it; Value, before the first one of theirs. With another type, unit, limit or tag the
+// ValueWas is what the files said of a value when a person set it; Value, without theirs. With another type, unit, limit or tag the
 // number would mean something that they never saw.
 type ValueWas struct {
 	Value string   `json:"value"`

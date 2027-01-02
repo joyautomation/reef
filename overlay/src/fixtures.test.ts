@@ -52,7 +52,8 @@ describe('fixtures match the overlay types', () => {
 		expect([d.values_state!.open, d.values_state!.aside!.map((x) => x.id)]).toEqual([2, ['alarm/lag-fails/on-delay']]);
 		expect(d.values!.map((v) => [v.over, v.back])).toEqual([['4.4', undefined], ['35', true], [undefined, undefined], [undefined, undefined]]);
 		expect(a.values_state!.open).toBe(0);
-		expect(a.decision!.values!.map((v) => v.value)).toEqual(['4.4', '12s']);
+		expect(a.decision!.values!.map((v) => v.value)).toEqual(['4.4', '12s', '35']);
+		expect(a.decision!.values![2].aside).toMatch(/still has 35/);
 		expect(a.stands_on![0].values![0].sources![0]).toMatchObject({ from: 'set', by: 'admin', was: '4.2' });
 	});
 	it('what the agent said stays on the card after a round for values, and the card names that round', () => {

@@ -151,7 +151,8 @@
         "min": 2,
         "max": 6
       },
-      "over": "4.6"
+      "over": "4.6",
+      "agent": "4.2"
     },
     {
       "unit": "booster-1",
@@ -163,6 +164,18 @@
         "value": "10s",
         "type": "time",
         "tag": "Pressure"
+      }
+    },
+    {
+      "unit": "booster-1",
+      "id": "setpoint/MINSPEEDHZ/max",
+      "value": "35",
+      "by": "admin",
+      "at": "2026-12-09T18:09:40Z",
+      "was": {
+        "value": "30",
+        "type": "number",
+        "unit": "Hz"
       }
     }
   ],
@@ -257,7 +270,14 @@
   ],
   "answers": [],
   "values_state": {
-    "open": 0
+    "open": 0,
+    "aside": [
+      {
+        "unit": "booster-1",
+        "id": "setpoint/MINSPEEDHZ/max",
+        "why": "its unit is \"rpm\" now, and it was \"Hz\". The change still has 35, the number that the person set"
+      }
+    ]
   },
   "decision": {
     "kind": "approve",
@@ -280,7 +300,8 @@
           "min": 2,
           "max": 6
         },
-        "over": "4.6"
+        "over": "4.6",
+        "agent": "4.2"
       },
       {
         "unit": "booster-1",
@@ -293,6 +314,19 @@
           "type": "time",
           "tag": "Pressure"
         }
+      },
+      {
+        "unit": "booster-1",
+        "id": "setpoint/MINSPEEDHZ/max",
+        "value": "35",
+        "by": "admin",
+        "at": "2026-12-09T18:09:40Z",
+        "was": {
+          "value": "30",
+          "type": "number",
+          "unit": "Hz"
+        },
+        "aside": "its unit is \"rpm\" now, and it was \"Hz\". The change still has 35, the number that the person set"
       }
     ]
   }

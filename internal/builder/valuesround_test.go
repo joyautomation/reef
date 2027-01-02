@@ -82,7 +82,7 @@ func TestValuesGoIntoTheChange(t *testing.T) {
 	if err != nil || d.ValuesState == nil || d.ValuesState.Open != 0 {
 		t.Errorf("the card: %+v, %v", d.ValuesState, err)
 	}
-	if v := valueOf(list(t, e, s, id), levelSP); v.Set == nil || v.Set.Open || v.Set.Was != "50.0" || v.Proposed {
+	if v := valueOf(list(t, e, s, id), levelSP); v.Set == nil || v.Set.Open || v.Set.Was != "50.0" || v.Proposed != "" {
 		t.Errorf("%+v %+v", v, v.Set)
 	}
 	// Nothing is left to put in.
@@ -146,8 +146,7 @@ echo "@cost 0.10"; echo "## Summary"; echo "Done."
 	}
 	e.comment(id, "more units")
 	e.step()
-	e.want(id, store.Review)
-	puts(t, e, s, id)
+	e.want(id, store.Review) // the values went in on top of it
 	if err := approves(e, s, id); code(err) != api.CodeWrongState || !strings.Contains(err.Error(), fmt.Sprintf("values of %d tags and alarms in the unit tank, and the card shows %d", most+1, most)) {
 		t.Errorf("an approval of what the card doesn't show: %v", err)
 	}
@@ -389,6 +388,21 @@ func TestAValuesRoundWithNothingLeft(t *testing.T) {
 	}
 }
 
+// The same while the change has another one of theirs: that is no reason for a round without a change.
+func TestAValuesRoundWithNothingNew(t *testing.T) {
+	e, s, id, _ := valuesEnv(t)
+	mustSet(t, e, s, id, levelSP, "62.5")
+	puts(t, e, s, id)
+	mustSet(t, e, s, id, high, "9s")
+	putIn(t, e, s, id)
+	mustSet(t, e, s, id, high, "null")
+	e.step()
+	r := e.want(id, store.Review)
+	if len(r.Rounds) != 2 || !flagged(r.Flags, store.FlagValuesOut) || len(r.Values) != 1 || e.manifest(id) != in("50.0", "62.5") {
+		t.Errorf("%+v %+v", r.Rounds, r.Flags)
+	}
+}
+
 func TestAValuesRoundWhoseChecksFail(t *testing.T) {
 	e, s, id, _ := valuesEnv(t)
 	mustSet(t, e, s, id, levelSP, "62.5")
@@ -447,7 +461,7 @@ func TestAValueSetWhileReefWrites(t *testing.T) {
 	if e.manifest(id) != in("50.0", "62.5") {
 		t.Fatal(e.manifest(id))
 	}
-	if v := valueOf(list(t, e, s, id), levelSP); v.Set.Value != "70.0" || !v.Set.Open || v.Proposed || v.Set.Was != "50.0" {
+	if v := valueOf(list(t, e, s, id), levelSP); v.Set.Value != "70.0" || !v.Set.Open || v.Proposed != "" || v.Set.Was != "50.0" {
 		t.Errorf("%+v %+v", v, v.Set)
 	}
 	if err := approves(e, s, id); code(err) != api.CodeWrongState {
@@ -654,7 +668,6 @@ func TestOneThatIsAsideDoesntBlock(t *testing.T) {
 	e.comment(id, "in mbar")
 	e.step()
 	e.want(id, store.Review)
-	puts(t, e, s, id)
 	d, err := s.Get(e.ctx, front, id)
 	if err != nil || d.ValuesState.Open != 0 || len(d.ValuesState.Aside) != 1 || d.ValuesState.Aside[0].ID != pump || !strings.Contains(d.ValuesState.Aside[0].Why, "its unit is") {
 		t.Fatalf("%+v, %v", d.ValuesState, err)
@@ -682,7 +695,7 @@ func TestTakingBackWhatTheChangeHas(t *testing.T) {
 		t.Errorf("%v", err)
 	}
 	l := mustSet(t, e, s, id, levelSP, "80")
-	if v := valueOf(l, levelSP); v.Set.Was != "50.0" || !v.Set.Open || v.Proposed {
+	if v := valueOf(l, levelSP); v.Set.Was != "50.0" || !v.Set.Open || v.Proposed != "" {
 		t.Errorf("%+v %+v", v, v.Set)
 	}
 	l = mustSet(t, e, s, id, levelMax, "null")
@@ -715,7 +728,7 @@ func TestTakingBackWhatTheChangeHas(t *testing.T) {
 	}
 }
 
-// The agent's own number is nobody's to take back, and an old one that no longer fits is never written.
+// Theirs taken back leaves the agent's newest number, and an old one that no longer fits is never written.
 func TestWhatIsntTakenBack(t *testing.T) {
 	e, s, id, put := valuesEnv(t)
 	mustSet(t, e, s, id, levelSP, "62.5")
@@ -723,11 +736,14 @@ func TestWhatIsntTakenBack(t *testing.T) {
 	put(in("50.0", "55.0"))
 	e.comment(id, "55 is better")
 	e.step()
-	if v := valueOf(list(t, e, s, id), levelSP); !v.Proposed || !v.Set.Open || v.Now != "55.0" {
+	if v := valueOf(list(t, e, s, id), levelSP); v.Proposed != "55.0" || v.Set.Open || v.Set.Was != "55.0" || v.Now != "62.5" {
 		t.Errorf("%+v %+v", v, v.Set)
 	}
-	if l := mustSet(t, e, s, id, levelSP, "null"); valueOf(l, levelSP).Set != nil || len(e.get(id).Values) != 0 {
-		t.Errorf("%+v", valueOf(l, levelSP))
+	if v := valueOf(mustSet(t, e, s, id, levelSP, "null"), levelSP); v.Set == nil || !v.Set.Back || v.Set.Value != "55.0" || v.Proposed != "" {
+		t.Errorf("%+v %+v", v, v.Set)
+	}
+	if r := puts(t, e, s, id); len(r.Values) != 0 || e.manifest(id) != in("50.0", "55.0") {
+		t.Errorf("%+v %s", r.Values, e.manifest(id))
 	}
 
 	mustSet(t, e, s, id, levelSP, "62.5")

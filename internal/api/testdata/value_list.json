@@ -26,7 +26,7 @@
         "was": "4.2",
         "open": true
       },
-      "proposed": true,
+      "proposed": "4.0",
       "twin": {
         "state": "other",
         "runs": "4.2"

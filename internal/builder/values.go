@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joyautomation/reef/internal/api"
 	"github.com/joyautomation/reef/internal/authz"
@@ -99,11 +100,15 @@ func (s *settable) was(v unitvalue.Value) store.ValueWas {
 
 // judge parts the values that a person set in this unit: those that hold, by ID, and why the others don't.
 func (s *settable) judge(vs []store.SetValue) (kept map[string]string, aside map[string]string) {
-	theirs, to := map[string][]string{}, map[string]string{}
-	for _, v := range vs {
-		theirs[v.ID] = []string{v.Value, v.Over}
-	}
+	to := map[string]string{}
 	aside = map[string]string{}
+	// The limits first: one of theirs that holds is the limit, whatever an agent wrote there.
+	vs = slices.Clone(vs)
+	slices.SortStableFunc(vs, func(a, b store.SetValue) int { return isInit(a.ID) - isInit(b.ID) })
+	limited := func(id string, now, was *float64) bool {
+		_, holds := to[id]
+		return holds || sameLimit(now, was)
+	}
 	for _, v := range vs {
 		cur, ok := s.list.Find(v.ID)
 		if !ok {
@@ -118,9 +123,9 @@ func (s *settable) judge(vs []store.SetValue) (kept map[string]string, aside map
 			aside[v.ID] = fmt.Sprintf("its unit is %s now, and it was %s", orNoUnit(now.Unit), orNoUnit(v.Was.Unit))
 		case now.Tag != v.Was.Tag:
 			aside[v.ID] = fmt.Sprintf("the alarm watches %s now, and it was %s", inQuotes(now.Tag), inQuotes(v.Was.Tag))
-		case !sameLimit(now.Min, v.Was.Min, theirs[of+"/min"]...):
+		case !limited(of+"/min", now.Min, v.Was.Min):
 			aside[v.ID] = "its min is another one now"
-		case !sameLimit(now.Max, v.Was.Max, theirs[of+"/max"]...):
+		case !limited(of+"/max", now.Max, v.Was.Max):
 			aside[v.ID] = "its max is another one now"
 		default:
 			to[v.ID] = v.Value
@@ -133,6 +138,23 @@ func (s *settable) judge(vs []store.SetValue) (kept map[string]string, aside map
 	return kept, aside
 }
 
+// asideWhy is why with what the files still have of v, a value that is aside, and whether that is the person's number:
+// it goes to main with the change then, and nobody may take the reason for its end.
+func (s *settable) asideWhy(v store.SetValue, why string) (string, bool) {
+	now, ok := s.list.Find(v.ID)
+	if !ok || !isOf(v, now.Now) || now.Now == v.Was.Value {
+		return why, false
+	}
+	return why + ". The change still has " + now.Now + ", the number that the person set", true
+}
+
+func isInit(id string) int {
+	if strings.HasSuffix(id, "/init") {
+		return 1
+	}
+	return 0
+}
+
 func orNoUnit(s string) string {
 	if s == "" {
 		return "none"
@@ -140,12 +162,11 @@ func orNoUnit(s string) string {
 	return inQuotes(s)
 }
 
-// sameLimit: a limit is as it was, or is one that the person set themselves.
-func sameLimit(now, was *float64, theirs ...string) bool {
+func sameLimit(now, was *float64) bool {
 	if now == nil || was == nil {
 		return now == was
 	}
-	return *now == *was || slices.ContainsFunc(theirs, func(t string) bool { return t != "" && *now == limit(t) })
+	return *now == *was
 }
 
 // live are those of vs, all of this unit, that still say something of its files. One that was taken back does as long as
@@ -179,6 +200,60 @@ func (b *Builder) settleBacks(ctx context.Context, x *store.Request, commit stri
 
 // isOf says whether now, which the files have, is v's: the person's own value, or the one that v took the place of.
 func isOf(v store.SetValue, now string) bool { return now == v.Value || v.Over != "" && now == v.Over }
+
+// sameValue: two texts of one value, as 65 and 65.0, or 90s and 1m30s.
+func sameValue(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if x, err := strconv.ParseFloat(a, 64); err == nil {
+		y, err := strconv.ParseFloat(b, 64)
+		return err == nil && x == y
+	}
+	x, err := time.ParseDuration(a)
+	y, err2 := time.ParseDuration(b)
+	return err == nil && err2 == nil && x == y
+}
+
+// after is v once an agent wrote says into the file. prev is what the change had before, nil when nobody knows.
+// Another number than theirs and than that from before is the agent's: what the files say without the person. It is
+// then the proposal, and it is what they go back to. One that they took back is settled with it.
+func after(v store.SetValue, says string, prev *string) store.SetValue {
+	switch {
+	case sameValue(says, v.Value), v.Over != "" && sameValue(says, v.Over):
+		return v
+	case sameValue(says, v.Was.Value) && (prev == nil || sameValue(says, *prev)):
+		return v
+	}
+	v.Was.Value = says
+	if v.Back {
+		v.Value = says
+	} else {
+		v.Agent = says
+	}
+	return v
+}
+
+// stand are the values that a person set in this unit as they stand to its files, whoever wrote those. prev is the
+// unit before an agent's round, or nil.
+func (s *settable) stand(vs []store.SetValue, prev *settable) []store.SetValue {
+	vs = slices.Clone(vs)
+	kept, _ := s.judge(vs)
+	for i, v := range vs {
+		if _, ok := kept[v.ID]; !ok {
+			continue
+		}
+		var had *string
+		if prev != nil {
+			if was, ok := prev.list.Find(v.ID); ok {
+				had = &was.Now
+			}
+		}
+		now, _ := s.list.Find(v.ID)
+		vs[i] = after(v, now.Now, had)
+	}
+	return vs
+}
 
 // limit is a limit's text as a number: Check saw to it that it is one.
 func limit(s string) float64 {
@@ -428,7 +503,7 @@ func (s *settable) set(all []store.SetValue, by string, b api.ValuesBody, svc *S
 			switch {
 			case old.Back && held && cur.Now == old.Over: // it is on its way back
 			case !old.Back && ok && isOf(old, cur.Now) && cur.Now != old.Was.Value:
-				old.Value, old.Over, old.Back, old.By, old.At = old.Was.Value, cur.Now, true, by, svc.Now().UTC()
+				old.Value, old.Over, old.Back, old.Agent, old.By, old.At = old.Was.Value, cur.Now, true, "", by, svc.Now().UTC()
 				next[at] = old
 			default:
 				next = slices.Delete(next, at, at+1)
@@ -510,11 +585,12 @@ func valuesView(r store.Request, units []string, unit, commit string, s *settabl
 		out.Not = append(out.Not, api.ValueNot{File: cutShown(x.File), Name: cutShown(x.Name), Why: cutShown(x.Why)})
 	}
 	theirs := map[string]store.SetValue{}
-	vs := s.live(valuesOf(r, unit))
+	vs := s.stand(s.live(valuesOf(r, unit)), nil)
 	kept, aside := s.judge(vs)
 	for _, v := range vs {
 		theirs[v.ID] = v
 		if why := aside[v.ID]; why != "" {
+			why, _ = s.asideWhy(v, why)
 			out.Aside = append(out.Aside, api.AsideValue{ID: v.ID, PersonValue: personValue(v), Why: why})
 		}
 	}
@@ -540,7 +616,7 @@ func valuesView(r store.Request, units []string, unit, commit string, s *settabl
 		if _, ok := kept[v.ID]; ok {
 			p := personValue(theirs[v.ID])
 			p.Open = v.Now != p.Value
-			x.Set, x.Proposed = &p, v.Now != p.Was && !isOf(theirs[v.ID], v.Now)
+			x.Set, x.Proposed = &p, theirs[v.ID].Agent
 		}
 		out.Values = append(out.Values, x)
 	}

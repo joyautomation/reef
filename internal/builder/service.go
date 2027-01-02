@@ -872,7 +872,7 @@ func (s *Service) bare(c api.Caller, r store.Request) api.Detail {
 		r.Again, r.Decision = a, &d
 	}
 	for i := range r.Rounds {
-		r.Rounds[i].Lease, r.Rounds[i].UploadToken, r.Rounds[i].DrawingBack = "", "", nil
+		r.Rounds[i].Lease, r.Rounds[i].UploadToken, r.Rounds[i].DrawingBack, r.Rounds[i].ValuesBack = "", "", nil, nil
 	}
 	if r.Apply != nil && r.Apply.Units == nil { // a plant with no unit: a list for the card all the same
 		a := *r.Apply
