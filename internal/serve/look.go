@@ -7,8 +7,8 @@ package serve
 // of a process, unless /proc is mounted with hidepid. Its folder and its program only its own user can read, and root.
 //
 // Known: a controller in a container isn't seen where this serve runs in another one. Nor is a naut whose name and command line
-// say something else, and whose file does too or is run by another user. Nor is a unit whose folder has another name, as
-// through a link.
+// say something else, and whose file does too or is run by another user. Nor is a unit whose folder has another name. A link to
+// its folder is followed, where this user can.
 
 import (
 	"bytes"
@@ -21,7 +21,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -48,8 +47,8 @@ type seen struct {
 	what string
 }
 
-// lookFor is nil when no controller of unit runs on this machine. The error is a *NoClaim. at is the process that it looks at.
-func (d procs) lookFor(unit string, at *atomic.Int64) error {
+// lookFor is nil when no controller of unit runs on this machine. The error is a *NoClaim. at is where it is.
+func (d procs) lookFor(unit string, at *lookAt) error {
 	if hidden, err := d.hides(); err != nil {
 		return cantLook("whether this machine shows the processes of other users can't be told: %w", err)
 	} else if hidden {
@@ -64,7 +63,7 @@ func (d procs) lookFor(unit string, at *atomic.Int64) error {
 		var unseen []int
 		again := false
 		for _, pid := range pids {
-			at.Store(int64(pid))
+			at.Store(&spot{pid, time.Now()})
 			switch k, what := d.kindOf(pid, unit); k {
 			case runsUnit:
 				found = append(found, seen{pid, what})
@@ -167,11 +166,18 @@ func namesUnit(args []string, cwd, unit string) (string, bool) {
 		if dir == "" {
 			return ""
 		}
-		return filepath.Join(dir, a)
+		return dir + "/" + a // not cleaned: that takes ".." off by the text
 	}
 	for _, a := range args {
 		if p := from(cwd, a); p != "" && inUnit(filepath.Clean(p), unit) {
 			return a, true
+		}
+	}
+	for _, a := range args[:min(len(args), maxArgs)] { // the kernel takes ".." after a link from where that leads
+		if p := from(cwd, a); p != "" {
+			if p, err := filepath.EvalSymlinks(p); err == nil && inUnit(p, unit) {
+				return a, true
+			}
 		}
 	}
 	if cwd == "" {

@@ -80,8 +80,19 @@ func TestTheLogOfTheLeaves(t *testing.T) {
 		!strings.Contains(log[3], "put well back on b in system.yaml") {
 		t.Errorf("%q", log)
 	}
-	had, err = true, &serve.NoClaim{Code: contract.NoClaimCantLook, Err: fmt.Errorf("x: %w", contract.ErrCutOff)}
-	if got := cl.of(l, "h"); got != nil || len(log) != 4 {
+	// What to do about a look that hangs is said although the same code came before it.
+	had = true
+	for _, hangs := range []bool{false, false, true, true} {
+		err = &serve.NoClaim{Code: contract.NoClaimCantLook, Err: fmt.Errorf("hangs: %v", hangs), Hangs: hangs}
+		if got := cl.of(l, "h"); len(got) != 1 || got[0].Why != contract.NoClaimCantLook {
+			t.Errorf("%+v", got)
+		}
+	}
+	if len(log) != 6 || !strings.HasSuffix(log[4], "hangs: false") || !strings.HasSuffix(log[5], "hangs: true") {
+		t.Errorf("%q", log)
+	}
+	err = &serve.NoClaim{Code: contract.NoClaimCantLook, Err: fmt.Errorf("x: %w", contract.ErrCutOff)}
+	if got := cl.of(l, "h"); got != nil || len(log) != 6 {
 		t.Errorf("serve ends: %+v, %q", got, log)
 	}
 }
