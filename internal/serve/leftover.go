@@ -248,7 +248,9 @@ func lockRun(ctx context.Context, l RunLock, grace time.Duration) (*os.File, err
 	}
 	if err == nil && !ok {
 		who := fmt.Sprintf("\nThis user can't see which process it is.\nWhat to do: run \"sudo fuser -v %s\" to find it, end it, then restart reef serve.", path)
-		if pids := holders(f); len(pids) > 0 {
+		if pids, own := others(holders(f)); own && len(pids) == 0 {
+			who = "\nThis reef serve has it itself.\nWhat to do: restart reef serve."
+		} else if len(pids) > 0 {
 			who = listed(pids, "What to do: look at what it is (\"ps -fp %[2]s\"), end it (\"kill %[1]s\", and \"kill -9 %[1]s\" if it stays), then restart reef serve.")
 		}
 		err = fmt.Errorf("the unit is NOT started: a process left over from an earlier run still holds %s and could not be ended, so a second controller might run beside it.%s", path, who)
@@ -260,13 +262,26 @@ func lockRun(ctx context.Context, l RunLock, grace time.Duration) (*os.File, err
 	return f, nil
 }
 
+// others is pids without this process: no words may have a person end that.
+func others(pids []int) (out []int, own bool) {
+	for _, pid := range pids {
+		if pid == os.Getpid() {
+			own = true
+		} else {
+			out = append(out, pid)
+		}
+	}
+	return out, own
+}
+
 // endHolders signals the processes of l's run that hold f's lock, and returns
 // them. With more holders than a run can have it signals none.
 func endHolders(f *os.File, l RunLock, sig unix.Signal) ([]int, error) {
 	found := holders(f)
 	if len(found) > maxHolders {
+		name, _ := others(found)
 		return nil, fmt.Errorf("the unit is NOT started: %d processes hold %s, more than one unit has, so Reef stopped none of them.%s", len(found), l.Path,
-			listed(found, "What to do: look at what they are (\"ps -fp %[2]s\"), end them (\"kill %[1]s\"), then restart reef serve."))
+			listed(name, "What to do: look at what they are (\"ps -fp %[2]s\"), end them (\"kill %[1]s\"), then restart reef serve."))
 	}
 	var sent []int
 	for _, pid := range found {

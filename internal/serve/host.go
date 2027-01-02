@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -106,6 +107,8 @@ type NautHost struct {
 	puts      map[string]*putUse    // unit -> what a start on one commit puts back (putback.go)
 	starts    map[string]startCount // unit -> its starts, for Claim
 	shared    map[string]*hold      // unit -> this serve's own lock on RunLock.Shared, as long as it is in units
+
+	looking atomic.Pointer[atomic.Int64] // the look for Claim that isn't over, by the process that it looks at
 
 	sumMu sync.Mutex
 	sums  map[string]nautFile // by path (nautSum)

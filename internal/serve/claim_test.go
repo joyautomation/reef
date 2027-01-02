@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -75,6 +76,15 @@ func TestAClaim(t *testing.T) {
 		"damaged":     func(c string) string { return strings.Replace(c, "{", `{"damaged":true,`, 1) },
 		"another run": func(c string) string { return strings.Replace(c, `"run":"`, `"run":"x`, 1) },
 		"no JSON":     func(c string) string { return c[1:] },
+		"no time": func(c string) string {
+			var r releasedCopy
+			if err := json.Unmarshal([]byte(c), &r); err != nil {
+				t.Fatal(err)
+			}
+			r.At = time.Time{}
+			b, _ := json.Marshal(r)
+			return string(b)
+		},
 	} {
 		if err := os.WriteFile(p, []byte(change(string(good))), 0o600); err != nil {
 			t.Fatal(err)
@@ -160,7 +170,17 @@ func TestNoClaimBesideAStranger(t *testing.T) {
 		"under another name":        {"controller", "units/u", run, true},
 		"from another folder":       {"naut", "x", []string{"run", "-m", elsewhere + "/units/u/nautilus.yaml"}, true},
 		"by a path from its parent": {"naut", "units", []string{"run", "-m", "../units/u/nautilus.yaml"}, true},
+		"with a path from the repo": {"naut", "repo", []string{"run", "-m", "units/u/nautilus.yaml"}, true},
+		"with its folder":           {"naut", "repo", []string{"run", "units/u"}, true},
+		"with a path and a dot":     {"naut", "repo", []string{"run", "./units/u"}, true},
+		"from the folder units":     {"naut", "repo/units", []string{"run", "u"}, true},
+		"from another unit's":       {"naut", "repo/units/v", []string{"run", "../u"}, true},
+		"from below it":             {"naut", "units/u/screens", []string{"run", ".."}, true},
+		"with a flag and its value": {"naut", "repo", []string{"run", "-m=units/u/nautilus.yaml"}, true},
+		"relative to its project":   {"naut", "repo", []string{"run", "-m", "u/nautilus.yaml", "units"}, true},
 		"another unit":              {"naut", "units/u2", run, false},
+		"another one from the repo": {"naut", "repo", []string{"run", "units/u2"}, false},
+		"the folder above":          {"naut", "units/u2", []string{"run", "../u3/../u2"}, false},
 		"something else there":      {"editor", "units/u", []string{"nautilus.yaml"}, false},
 		"the file manager":          {"nautilus", "units/u", nil, false},
 	} {
@@ -171,7 +191,7 @@ func TestNoClaimBesideAStranger(t *testing.T) {
 				h.yes()
 				return
 			}
-			h.no(contract.NoClaimStranger, fmt.Sprintf("pid %d, in ", p.Process.Pid))
+			h.no(contract.NoClaimStranger, fmt.Sprintf("pid %d of user ", p.Process.Pid), ", in "+p.Dir, "if it is a controller of this unit, end it", "of another system")
 			if gone(p.Process.Pid) {
 				t.Error("the look ended it")
 			}
@@ -196,7 +216,15 @@ func TestNoClaimWhenAControllerCannotBeSeen(t *testing.T) {
 	if _, err := os.Readlink(fmt.Sprintf("/proc/%d/cwd", quiet.Process.Pid)); err == nil {
 		t.Skip("this user can read the folder of every process")
 	}
-	g.yes() // it isn't like a controller
+	g.yes()                                                    // it isn't like a controller
+	for _, arg := range []string{"units/u", "nautilus.yaml"} { // what it starts from isn't known
+		c := naut(t, "naut", t.TempDir(), hide, "run", arg)
+		g.no(contract.NoClaimCantLook, fmt.Sprintf("pid %d of user ", c.Process.Pid))
+		end(t, c)
+	}
+	whole := naut(t, "naut", t.TempDir(), hide, "run", "/repo/units/u")
+	g.no(contract.NoClaimStranger, fmt.Sprintf("pid %d of user ", whole.Process.Pid), "a folder that this user can't see", `by "/repo/units/u"`)
+	end(t, whole)
 	c := naut(t, "naut", t.TempDir(), hide, "run", "-m", "nautilus.yaml")
 	g.no(contract.NoClaimCantLook, fmt.Sprintf("pid %d of user ", c.Process.Pid))
 	end(t, c)
@@ -287,7 +315,7 @@ func TestProcHides(t *testing.T) {
 	if !tracesAll("000001ffffffffff", all) || tracesAll("000001ffffffffff", one) || tracesAll("0000000000000000", all) || tracesAll("000001fffff7ffff", all) || tracesAll("", all) {
 		t.Error("who sees every process is told wrongly")
 	}
-	if hides, err := procHides(); err != nil || hides {
+	if hides, err := procs(procAt).hides(); err != nil || hides {
 		t.Errorf("here: %v %v", hides, err)
 	}
 }
@@ -340,7 +368,7 @@ func TestNoClaimWithoutTheSharedLock(t *testing.T) {
 	if !has {
 		t.Fatal("no lock")
 	}
-	g.no(contract.NoClaimHeld, path)
+	g.no(contract.NoClaimHeld, path, "If a reef serve has it, stop that one")
 	f.Close()
 	g.yes()
 	if !alone(t, path) {
@@ -364,7 +392,67 @@ func TestNoClaimWithoutTheSharedLock(t *testing.T) {
 	if err := os.Symlink(filepath.Join(t.TempDir(), "x"), path); err != nil {
 		t.Fatal(err)
 	}
-	g.no(contract.NoClaimNoLock, path)
+	g.no(contract.NoClaimNoLock, path, "the file is there", "sudo fuser -v "+path)
+}
+
+// A process that doesn't answer keeps the look waiting. That costs the claim, and no start, no second look and no end of serve.
+func TestALookThatIsStuck(t *testing.T) {
+	g := released(t)
+	old, limit := procAt, lookLimit
+	t.Cleanup(func() { procAt, lookLimit = old, limit })
+	lookLimit = 100 * time.Millisecond
+	// A process whose command line is a pipe that nobody writes to.
+	me := fmt.Sprint(os.Getpid())
+	d := t.TempDir()
+	for p, body := range map[string]string{"self/mountinfo": "26 23 0:26 / /proc rw - proc proc rw\n", me + "/stat": "", "7/stat": "7 (sh) S"} {
+		p = filepath.Join(d, p)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(p), 0o755), os.WriteFile(p, []byte(body), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pipe := filepath.Join(d, "7", "cmdline")
+	if err := unix.Mkfifo(pipe, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	goOn := func() {
+		t.Helper()
+		w, err := os.OpenFile(pipe, os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.Close()
+		waitFor(t, "the look to end", func() bool { return g.h.looking.Load() == nil })
+	}
+	procAt = d
+	g.no(contract.NoClaimCantLook, "pid 7 doesn't say")
+	procAt = old
+	lookLimit = time.Minute
+	began := time.Now()
+	g.no(contract.NoClaimCantLook, "pid 7 doesn't say") // no second look beside it
+	if err := g.h.Start(g.ctx, "u", "c1"); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(began); took > 20*time.Second {
+		t.Errorf("a claim and a start waited %s for it", took)
+	}
+	goOn()
+	g.put(retainFile, `{"a":2}`)
+	if _, err := g.h.Release(g.ctx, "u"); err != nil {
+		t.Fatal(err)
+	}
+	g.yes()
+
+	procAt = d
+	ctx, cancel := context.WithCancel(t.Context())
+	g.h.Ctx = ctx
+	said := make(chan error)
+	go func() { _, err := g.h.Claim("u"); said <- err }()
+	waitFor(t, "the look", func() bool { at := g.h.looking.Load(); return at != nil && at.Load() == 7 })
+	cancel()
+	if err := <-said; !errors.Is(err, contract.ErrCutOff) {
+		t.Errorf("serve ends: %v", err)
+	}
+	goOn()
 }
 
 // A run that couldn't have the lock at its start gets it once it can, and has it until it ends. Before that no unit is claimed.

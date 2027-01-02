@@ -6,8 +6,9 @@ package serve
 // What is not seen must never pass for what isn't there. By proc(5) each user can read the command line, the name and the state
 // of a process, unless /proc is mounted with hidepid. Its folder and its program only its own user can read, and root.
 //
-// Known: a controller in a container isn't seen where this serve runs in another one, nor is a naut whose file, command line
-// and name all say something else.
+// Known: a controller in a container isn't seen where this serve runs in another one. Nor is a naut whose name and command line
+// say something else, and whose file does too or is run by another user. Nor is a unit whose folder has another name, as
+// through a link.
 
 import (
 	"bytes"
@@ -20,6 +21,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -33,25 +35,39 @@ var procAt = "/proc"
 // looks is how often we look again when a process ended before it could be told what it was.
 const looks = 10
 
-// lookFor is nil when no controller of unit runs on this machine. The error is a *NoClaim.
-func lookFor(unit string) error {
-	cant := func(format string, a ...any) error { return noClaim(contract.NoClaimCantLook, format, a...) }
-	if hidden, err := procHides(); err != nil {
-		return cant("whether this machine shows the processes of other users can't be told: %w", err)
+// procs is a folder like /proc: read from procAt once for each look, which can outlast a test.
+type procs string
+
+func (d procs) path(pid int, file string) string {
+	return filepath.Join(string(d), strconv.Itoa(pid), file)
+}
+
+// seen is a process that runs the unit, or can.
+type seen struct {
+	pid  int
+	what string
+}
+
+// lookFor is nil when no controller of unit runs on this machine. The error is a *NoClaim. at is the process that it looks at.
+func (d procs) lookFor(unit string, at *atomic.Int64) error {
+	if hidden, err := d.hides(); err != nil {
+		return cantLook("whether this machine shows the processes of other users can't be told: %w", err)
 	} else if hidden {
-		return cant("this machine hides the processes of other users (/proc is mounted with hidepid), so a controller of %s could run unseen. What to do: mount /proc without hidepid for reef serve", unit)
+		return cantLook("this machine hides the processes of other users (/proc is mounted with hidepid), so a controller of %s could run unseen. What to do: mount /proc without hidepid for reef serve", unit)
 	}
 	for range looks {
-		pids, err := allPids()
+		pids, err := d.pids()
 		if err != nil {
-			return cant("the processes of this machine can't be listed: %w", err)
+			return cantLook("the processes of this machine can't be listed: %w", err)
 		}
-		var found, unseen []int
+		var found []seen
+		var unseen []int
 		again := false
 		for _, pid := range pids {
-			switch kindOf(pid, unit) {
+			at.Store(int64(pid))
+			switch k, what := d.kindOf(pid, unit); k {
 			case runsUnit:
-				found = append(found, pid)
+				found = append(found, seen{pid, what})
 			case notSeen:
 				unseen = append(unseen, pid)
 			case hasEnded: // what it started can have a number that was passed already
@@ -59,20 +75,32 @@ func lookFor(unit string) error {
 			}
 		}
 		if len(found) > 0 {
-			return noClaim(contract.NoClaimStranger, "a controller that this reef didn't start runs for %s. Reef doesn't stop it.%s", unit,
-				listed(found, "What to do: run \"kill %[1]s\", and check that it is gone (\"ps -p %[2]s\" lists no process)."))
+			var l, nums strings.Builder
+			for i, s := range found {
+				if i == maxListed {
+					fmt.Fprintf(&l, "\n  and %d more", len(found)-i)
+					break
+				}
+				fmt.Fprintf(&l, "\n  pid %d of %s, %s", s.pid, d.userOf(s.pid), s.what)
+				fmt.Fprintf(&nums, " %d", s.pid)
+			}
+			return noClaim(contract.NoClaimStranger, "a naut that this reef didn't start runs in a folder of a unit %[1]s, or was told to run one. Reef doesn't stop it.%[2]s\n"+
+				"What to do: if it is a controller of this unit, end it: when another reef serve has it, stop that one, else run \"kill%[3]s\". "+
+				"It can also be the one of a twin or of a check, or of a unit %[1]s of another system: %[1]s can't be let go of while that runs.", unit, l.String(), nums.String())
 		}
 		if len(unseen) > 0 {
-			return cant("a controller of another user runs, and this user can't see of which unit: %s. What to do: if it is one of %s, end it. Else it has to run as the user of reef serve, or end for as long as this takes",
-				named(unseen), unit)
+			return cantLook("a controller runs whose folder this user can't see, so nor of which unit it is: %s. What to do: if it is one of %s, end it. Else it has to run as the user of reef serve, or end for as long as this takes",
+				d.named(unseen), unit)
 		}
 		if !again {
 			return nil
 		}
 		time.Sleep(lookGap)
 	}
-	return cant("processes end faster here than they can be looked at. It is tried again")
+	return cantLook("processes end faster here than they can be looked at. It is tried again")
 }
+
+func cantLook(format string, a ...any) error { return noClaim(contract.NoClaimCantLook, format, a...) }
 
 type kind int
 
@@ -83,41 +111,84 @@ const (
 	hasEnded
 )
 
-// kindOf says what pid is to unit. What looks like a controller and can't be seen is notSeen.
-func kindOf(pid int, unit string) kind {
+// kindOf says what pid is to unit, and for runsUnit what there is to see. What looks like a controller and can't be seen is
+// notSeen.
+func (d procs) kindOf(pid int, unit string) (kind, string) {
 	if pid == os.Getpid() {
-		return isOther
+		return isOther, ""
 	}
-	dir := filepath.Join(procAt, strconv.Itoa(pid))
-	stat, err := os.ReadFile(filepath.Join(dir, "stat"))
+	stat, err := os.ReadFile(d.path(pid, "stat"))
 	if err != nil {
-		return unread(err)
+		return unread(err), ""
 	}
 	name, ended := nameOf(stat)
 	if ended {
-		return isOther
+		return isOther, ""
 	}
-	line, err := os.ReadFile(filepath.Join(dir, "cmdline"))
+	line, err := os.ReadFile(d.path(pid, "cmdline"))
 	if err != nil {
-		return unread(err)
+		return unread(err), ""
 	}
 	args := strings.Split(strings.TrimSuffix(string(line), "\x00"), "\x00")
-	exe, _ := os.Readlink(filepath.Join(dir, "exe")) // for one of our own user
+	exe, _ := os.Readlink(d.path(pid, "exe")) // for one of our own user
 	if !isNaut(name) && !isNaut(args[0]) && !isNaut(exe) && !strings.HasSuffix(string(line), "\x00"+strings.Join(runArgs, "\x00")+"\x00") {
-		return isOther
+		return isOther, ""
 	}
-	if slices.ContainsFunc(args, func(a string) bool { return strings.Contains(filepath.Clean(a)+"/", "/units/"+unit+"/") }) {
-		return runsUnit // started in another folder
+	cwd, err := os.Readlink(d.path(pid, "cwd"))
+	in := cwd
+	if cwd = strings.TrimSuffix(cwd, " (deleted)"); inUnit(cwd, unit) {
+		return runsUnit, "in " + in
 	}
-	cwd, err := os.Readlink(filepath.Join(dir, "cwd"))
 	if err != nil {
-		return unread(err)
+		in = "a folder that this user can't see"
 	}
-	if strings.HasSuffix(strings.TrimSuffix(cwd, " (deleted)"), "/units/"+unit) {
-		return runsUnit
+	if a, ok := namesUnit(args, cwd, unit); ok {
+		return runsUnit, fmt.Sprintf("in %s, by %q", in, a)
 	}
-	return isOther
+	if err != nil {
+		return unread(err), ""
+	}
+	return isOther, ""
 }
+
+// inUnit reports whether path is the folder of a unit with this name, or below it.
+func inUnit(path, unit string) bool { return strings.Contains(path+"/", "/units/"+unit+"/") }
+
+// namesUnit gives the argument that leads into a folder of unit, for a process that runs in cwd, "" when that isn't known. naut
+// takes the folder of the project as an argument, and a manifest relative to that one.
+func namesUnit(args []string, cwd, unit string) (string, bool) {
+	from := func(dir, a string) string { // "" when that can't be told
+		if _, v, ok := strings.Cut(a, "="); ok && strings.HasPrefix(a, "-") {
+			a = v
+		}
+		if a == "" || filepath.IsAbs(a) {
+			return a
+		}
+		if dir == "" {
+			return ""
+		}
+		return filepath.Join(dir, a)
+	}
+	for _, a := range args {
+		if p := from(cwd, a); p != "" && inUnit(filepath.Clean(p), unit) {
+			return a, true
+		}
+	}
+	if cwd == "" {
+		return "", false
+	}
+	for _, project := range args[:min(len(args), maxArgs)] {
+		for _, a := range args {
+			if p := from(from(cwd, project), a); p != "" && inUnit(filepath.Clean(p), unit) {
+				return a, true
+			}
+		}
+	}
+	return "", false
+}
+
+// maxArgs is more arguments than a controller has: each of these can be the folder that the others start from.
+const maxArgs = 32
 
 func unread(err error) kind {
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, unix.ESRCH) {
@@ -147,8 +218,8 @@ func nameOf(stat []byte) (name string, ended bool) {
 	return name, (f[0] == "Z" || f[0] == "X") && err == nil && threads <= 1
 }
 
-func allPids() ([]int, error) {
-	ents, err := os.ReadDir(procAt)
+func (d procs) pids() ([]int, error) {
+	ents, err := os.ReadDir(string(d))
 	if err != nil {
 		return nil, err
 	}
@@ -165,17 +236,10 @@ func allPids() ([]int, error) {
 }
 
 // named lists pids with the user of each.
-func named(pids []int) string {
+func (d procs) named(pids []int) string {
 	var out []string
 	for _, pid := range pids[:min(len(pids), maxListed)] {
-		who := "an unknown user"
-		if id, ok := statusOf(strconv.Itoa(pid), "Uid:"); ok {
-			who = "user " + id
-			if u, err := user.LookupId(id); err == nil {
-				who = "user " + u.Username
-			}
-		}
-		out = append(out, fmt.Sprintf("pid %d of %s", pid, who))
+		out = append(out, fmt.Sprintf("pid %d of %s", pid, d.userOf(pid)))
 	}
 	if n := len(pids) - len(out); n > 0 {
 		out = append(out, fmt.Sprintf("and %d more", n))
@@ -183,9 +247,20 @@ func named(pids []int) string {
 	return strings.Join(out, ", ")
 }
 
+func (d procs) userOf(pid int) string {
+	id, ok := d.statusOf(strconv.Itoa(pid), "Uid:")
+	if !ok {
+		return "an unknown user"
+	}
+	if u, err := user.LookupId(id); err == nil {
+		return "user " + u.Username
+	}
+	return "user " + id
+}
+
 // statusOf is the first word after key in /proc/<pid>/status.
-func statusOf(pid, key string) (string, bool) {
-	b, err := os.ReadFile(filepath.Join(procAt, pid, "status"))
+func (d procs) statusOf(pid, key string) (string, bool) {
+	b, err := os.ReadFile(filepath.Join(string(d), pid, "status"))
 	if err != nil {
 		return "", false
 	}
@@ -199,9 +274,9 @@ func statusOf(pid, key string) (string, bool) {
 	return "", false
 }
 
-// procHides reports whether processes of other users are left out of /proc for this one.
-func procHides() (bool, error) {
-	mounts, err := os.ReadFile(filepath.Join(procAt, "self", "mountinfo"))
+// hides reports whether processes of other users are left out of /proc for this one.
+func (d procs) hides() (bool, error) {
+	mounts, err := os.ReadFile(filepath.Join(string(d), "self", "mountinfo"))
 	if err != nil {
 		return false, err
 	}
@@ -210,11 +285,11 @@ func procHides() (bool, error) {
 		return false, err
 	}
 	// It hides nothing from who may trace every process: root, and not one of a user namespace.
-	ids, err := os.ReadFile(filepath.Join(procAt, "self", "uid_map"))
+	ids, err := os.ReadFile(filepath.Join(string(d), "self", "uid_map"))
 	if err != nil {
 		return false, err
 	}
-	caps, _ := statusOf("self", "CapEff:")
+	caps, _ := d.statusOf("self", "CapEff:")
 	return !tracesAll(caps, string(ids)), nil
 }
 
