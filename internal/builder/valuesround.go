@@ -109,36 +109,12 @@ func (b *Builder) valuesAgain(ctx context.Context, r store.Request, recovering b
 // putValues commits the values of r that hold on top of its newest commit. What a person sets meanwhile is open by
 // itself, as the files say something else.
 func (b *Builder) putValues(ctx context.Context, r store.Request) error {
-	parent := lastCommit(r)
-	in, err := b.valuesIn(ctx, r)
+	ing, land, err := b.writeValues(ctx, r, nil)
 	if err != nil {
 		return err
 	}
-	files, wrote := map[string][]byte{}, map[string]map[string]string{}
-	for _, u := range in.units {
-		kept, _ := in.lists[u].judge(valuesOf(r, u))
-		set, err := in.lists[u].list.Set(kept)
-		if err != nil {
-			return fmt.Errorf("the values of %s: %w", u, err)
-		}
-		for name, data := range set {
-			files["units/"+u+"/"+name] = data
-		}
-		wrote[u] = kept
-	}
-	if len(files) == 0 {
+	if land == nil {
 		return b.valuesOut(ctx, r.ID, whyNoValues)
-	}
-	ing, err := b.WS.Replace(ctx, r.ID, parent, files)
-	if err != nil {
-		return err
-	}
-	now := r
-	now.Rounds = slices.Clone(r.Rounds)
-	now.Latest().Commit = ing.Commit
-	then, err := b.valuesIn(ctx, now)
-	if err != nil {
-		return err
 	}
 	end := b.Now().UTC()
 	return b.toGating(ctx, r.ID, ing, func(x *store.Round) {
@@ -146,8 +122,140 @@ func (b *Builder) putValues(ctx context.Context, r store.Request) error {
 		x.Final = &store.FinalMessage{Summary: "The values that a person set.", Assumptions: []string{}, Overrides: []string{}, UnitsChanged: Units(ing.Changed)}
 	}, false, func(x *store.Request) {
 		x.Interrupted = 0
-		x.Values = landed(x.Values, then.lists, wrote)
+		land(x)
 	})
+}
+
+// writeValues commits the values of r that hold on top of parent, its newest commit. prev are the units as they
+// were before an agent's round made that one. land brings the values of the record in line with the new commit: for
+// the write that saves the commit, as they can be others by then. It is nil when no value holds.
+func (b *Builder) writeValues(ctx context.Context, r store.Request, prev map[string]*settable) (ing Ingested, land func(*store.Request), err error) {
+	parent := lastCommit(r)
+	in, err := b.valuesIn(ctx, r)
+	if err != nil {
+		return ing, nil, err
+	}
+	files, wrote, any := map[string][]byte{}, map[string]map[string]string{}, false
+	for _, u := range in.units {
+		kept, _ := in.lists[u].judge(in.lists[u].stand(valuesOf(r, u), nil))
+		set, err := in.lists[u].list.Set(kept)
+		if err != nil {
+			return ing, nil, fmt.Errorf("the values of %s: %w", u, err)
+		}
+		for name, data := range set {
+			files["units/"+u+"/"+name] = data
+		}
+		wrote[u], any = kept, any || len(kept) > 0
+	}
+	if !any || prev == nil && len(files) == 0 {
+		return ing, nil, nil
+	}
+	if ing, err = b.WS.Replace(ctx, r.ID, parent, files); err != nil {
+		return ing, nil, err
+	}
+	then, err := b.valuesIn(ctx, madeOf(r, ing.Commit))
+	if err != nil {
+		return ing, nil, err
+	}
+	return ing, func(x *store.Request) {
+		vs := slices.Clone(x.Values)
+		for u := range wrote {
+			theirs := in.lists[u].stand(valuesOf(*x, u), prev[u])
+			for i, v := range vs {
+				if v.Unit == u {
+					vs[i], theirs = theirs[0], theirs[1:]
+				}
+			}
+		}
+		x.Values = landed(vs, then.lists, wrote)
+	}, nil
+}
+
+// madeOf is r as it is once its latest round has that commit.
+func madeOf(r store.Request, commit string) store.Request {
+	r.Rounds = slices.Clone(r.Rounds)
+	r.Latest().Commit = commit
+	r.Conflict, r.ConflictBase = "", ""
+	return r
+}
+
+// valuesOnTop has the change that an agent's round made, ing, keep the values that a person set.
+// land is for the write that saves the commit. Should it fail, the agent's change goes on alone: the values are open
+// then, which the card says and an approval refuses, and nothing of a round that was paid is lost.
+func (b *Builder) valuesOnTop(ctx context.Context, r store.Request, ing Ingested) (_ Ingested, land func(*store.Request), err error) {
+	land = func(*store.Request) {}
+	if len(r.Values) == 0 || ing.Commit == "" {
+		return ing, land, nil
+	}
+	alone := func(err error) (Ingested, func(*store.Request), error) {
+		if ctx.Err() != nil {
+			return ing, nil, ctx.Err()
+		}
+		if e := b.WS.Back(ctx, r.ID, ing.Commit); e != nil {
+			err = errors.Join(err, e)
+		}
+		b.Logf("builder: %s: the change of this round goes on without the values that a person set: %v", r.ID, err)
+		return ing, func(*store.Request) {}, nil
+	}
+	prev := map[string]*settable{}
+	for _, v := range r.Values {
+		if prev[v.Unit] == nil {
+			s, err := b.settable(ctx, lastCommit(r), v.Unit)
+			if err != nil {
+				return alone(err)
+			}
+			prev[v.Unit] = s
+		}
+	}
+	made := madeOf(r, ing.Commit)
+	var top Ingested
+	if openDrawing(&r) != nil {
+		top, err = b.valuesAsBefore(ctx, made, prev)
+	} else {
+		var l func(*store.Request)
+		if top, l, err = b.writeValues(ctx, made, prev); l != nil {
+			land = l
+		}
+	}
+	if err != nil {
+		return alone(err)
+	}
+	if top.Commit == "" || top.Commit == ing.Commit {
+		return ing, land, nil
+	}
+	ing.Commit, ing.Tree = top.Commit, top.Tree
+	return ing, land, nil
+}
+
+// valuesAsBefore is that for a round for the drawing, which can be taken out again with its commit. It puts in no
+// value that wasn't in, and the record stays as it is: both would be wrong for the change from before.
+func (b *Builder) valuesAsBefore(ctx context.Context, r store.Request, prev map[string]*settable) (Ingested, error) {
+	in, err := b.valuesIn(ctx, r)
+	if err != nil {
+		return Ingested{}, err
+	}
+	files := map[string][]byte{}
+	for _, u := range in.units {
+		vs, back := valuesOf(r, u), map[string]string{}
+		kept, _ := in.lists[u].judge(vs)
+		for _, v := range vs {
+			_, ok := kept[v.ID]
+			if was, had := prev[u].list.Find(v.ID); ok && had && isOf(v, was.Now) {
+				back[v.ID] = was.Now
+			}
+		}
+		set, err := in.lists[u].list.Set(back)
+		if err != nil {
+			return Ingested{}, fmt.Errorf("the values of %s: %w", u, err)
+		}
+		for name, data := range set {
+			files["units/"+u+"/"+name] = data
+		}
+	}
+	if len(files) == 0 {
+		return Ingested{}, nil
+	}
+	return b.WS.Replace(ctx, r.ID, lastCommit(r), files)
 }
 
 // valuesOut ends that round without a commit. The change before it goes through its checks once more, as a request
@@ -228,6 +336,7 @@ func (b *Builder) valuesIn(ctx context.Context, r store.Request) (inChange, erro
 			return out, err
 		}
 		out.units, out.lists[u] = append(out.units, u), s
+		vs = s.stand(vs, nil)
 		kept, aside := s.judge(vs)
 		var hold []store.SetValue
 		for _, v := range vs {

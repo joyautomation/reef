@@ -625,9 +625,12 @@ type SetValue struct {
 	// Back: they took their value back once a commit had it. Value is then what the files said before, and it goes off
 	// the list when a commit has that.
 	Back bool `json:"back,omitempty"`
+	// Agent is another number that an agent's round wrote after they set theirs: its proposal. Reef wrote theirs over
+	// it, and Was.Value is that number then.
+	Agent string `json:"agent,omitempty"`
 }
 
-// ValueWas is what the files said of a value when a person set it; Value, before the first one of theirs. With another type, unit, limit or tag the
+// ValueWas is what the files said of a value when a person set it; Value, without theirs. With another type, unit, limit or tag the
 // number would mean something that they never saw.
 type ValueWas struct {
 	Value string   `json:"value"`

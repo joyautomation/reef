@@ -101,7 +101,7 @@ func TestAPersonSetsValues(t *testing.T) {
 	commit := lastCommit(e.get(id))
 	l = mustSet(t, e, s, id, levelSP, "62", high, "1m30s")
 	v := valueOf(l, levelSP)
-	if v.Set == nil || v.Set.Value != "62.0" || v.Set.By != "admin" || v.Set.Was != "50.0" || v.Now != "50.0" || v.Proposed || l.Version != 1 {
+	if v.Set == nil || v.Set.Value != "62.0" || v.Set.By != "admin" || v.Set.Was != "50.0" || v.Now != "50.0" || v.Proposed != "" || l.Version != 1 {
 		t.Errorf("%+v %+v", v, v.Set)
 	}
 	r := e.want(id, store.Review) // and no round, no new commit
@@ -225,25 +225,25 @@ func TestWhatHoldsAfterTheAgentsRound(t *testing.T) {
 	for _, c := range []struct {
 		name, from, to, of string
 		why                string // "": it holds
-		proposed           bool
+		proposed           string
 	}{
-		{"nothing of it", "name: tank", "name: tank2", levelSP, "", false},
-		{"its comment and place", line, "{name: New, role: setpoint, init: 1}\n- " + line + " # moved", levelSP, "", false},
-		{"another text beside it", `unit: "%"`, `unit: "%", desc: level`, levelSP, "", false},
-		{"another start value", "init: 50.0", "init: 55.0", levelSP, "", true},
-		{"the person's own", "init: 50.0", "init: 62.5", levelSP, "", false},
-		{"its unit", `unit: "%"`, "unit: mm", levelSP, `its unit is "mm" now, and it was "%"`, false},
-		{"no unit", `, unit: "%"`, "", levelSP, "its unit is none now", false},
-		{"its max", "max: 100", "max: 90", levelSP, "its max is another", false},
-		{"no max", ", max: 100", "", levelSP, "its max is another", false},
-		{"its min", "min: 0", "min: 10", levelSP, "its min is another", false},
-		{"its type", "init: 50.0", "init: 50", levelSP, "another type", false},
-		{"its name", "LevelSP", "HeightSP", levelSP, "doesn't have it any more", false},
-		{"its role", "role: setpoint, init: 50.0", "role: state, init: 50.0", levelSP, "doesn't have it any more", false},
-		{"a second one", "tags:\n", "tags:\n- {name: levelsp, role: state}\n", levelSP, "doesn't have it any more", false},
-		{"the alarm's delay", "on-delay: 5s", "on-delay: 9s", high, "", true},
-		{"what the alarm watches", "tag: Level,", "tag: Flow,", high, `the alarm watches "Flow" now, and it was "Level"`, false},
-		{"no manifest to read", "name: tank", "name: [", levelSP, "doesn't have it any more", false},
+		{"nothing of it", "name: tank", "name: tank2", levelSP, "", ""},
+		{"its comment and place", line, "{name: New, role: setpoint, init: 1}\n- " + line + " # moved", levelSP, "", ""},
+		{"another text beside it", `unit: "%"`, `unit: "%", desc: level`, levelSP, "", ""},
+		{"another start value", "init: 50.0", "init: 55.0", levelSP, "", "55.0"},
+		{"the person's own", "init: 50.0", "init: 62.5", levelSP, "", ""},
+		{"its unit", `unit: "%"`, "unit: mm", levelSP, `its unit is "mm" now, and it was "%"`, ""},
+		{"no unit", `, unit: "%"`, "", levelSP, "its unit is none now", ""},
+		{"its max", "max: 100", "max: 90", levelSP, "its max is another", ""},
+		{"no max", ", max: 100", "", levelSP, "its max is another", ""},
+		{"its min", "min: 0", "min: 10", levelSP, "its min is another", ""},
+		{"its type", "init: 50.0", "init: 50", levelSP, "another type", ""},
+		{"its name", "LevelSP", "HeightSP", levelSP, "doesn't have it any more", ""},
+		{"its role", "role: setpoint, init: 50.0", "role: state, init: 50.0", levelSP, "doesn't have it any more", ""},
+		{"a second one", "tags:\n", "tags:\n- {name: levelsp, role: state}\n", levelSP, "doesn't have it any more", ""},
+		{"the alarm's delay", "on-delay: 5s", "on-delay: 9s", high, "", "9s"},
+		{"what the alarm watches", "tag: Level,", "tag: Flow,", high, `the alarm watches "Flow" now, and it was "Level"`, ""},
+		{"no manifest to read", "name: tank", "name: [", levelSP, "doesn't have it any more", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			e, s, id, put := valuesEnv(t)
@@ -285,7 +285,7 @@ func TestTheirOwnLimitInTheFile(t *testing.T) {
 	put(strings.NewReplacer("max: 100", "max: 120", "init: 50.0", "init: 110.0").Replace(tankYAML))
 	e.comment(id, "write them in")
 	e.step()
-	if l := list(t, e, s, id); len(l.Aside) != 0 || valueOf(l, levelSP).Set == nil || valueOf(l, levelSP).Proposed {
+	if l := list(t, e, s, id); len(l.Aside) != 0 || valueOf(l, levelSP).Set == nil || valueOf(l, levelSP).Proposed != "" {
 		t.Errorf("%+v", l)
 	}
 	// A limit that is neither theirs nor the one of then sets the start value aside, and that alone.

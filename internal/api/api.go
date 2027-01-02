@@ -655,8 +655,9 @@ type SettableValue struct {
 	Max *float64 `json:"max,omitempty"`
 	// Set is the person's value, which wins over Now for the agent.
 	Set *PersonValue `json:"set,omitempty"`
-	// Proposed: the agent wrote Now after the person set theirs, and it is another one.
-	Proposed bool `json:"proposed,omitempty"`
+	// Proposed is what the agent wrote after the person set theirs, when that is another one. Theirs wins. Whoever
+	// wants the agent's sets it as any value.
+	Proposed string `json:"proposed,omitempty"`
 	// Twin says what the running twin has, as naut said after its start and after each set: for a value that a person
 	// set, and for a setpoint where the twin has another one. nil: nothing to say.
 	Twin *TwinValue `json:"twin,omitempty"`

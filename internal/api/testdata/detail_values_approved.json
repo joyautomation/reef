@@ -151,7 +151,8 @@
         "min": 2,
         "max": 6
       },
-      "over": "4.6"
+      "over": "4.6",
+      "agent": "4.2"
     },
     {
       "unit": "booster-1",
@@ -280,7 +281,8 @@
           "min": 2,
           "max": 6
         },
-        "over": "4.6"
+        "over": "4.6",
+        "agent": "4.2"
       },
       {
         "unit": "booster-1",

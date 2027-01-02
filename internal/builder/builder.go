@@ -1233,11 +1233,15 @@ func (b *Builder) finish(ctx context.Context, r store.Request, parent, tree stri
 		}))
 		return err
 	}
+	ing, land, err := b.valuesOnTop(ctx, r, ing)
+	if err != nil {
+		return err
+	}
 	return b.toGating(ctx, r.ID, ing, func(x *store.Round) {
 		x.Questions, x.QuestionsBackground = questions, background
 		x.QuestionsContained = len(questions) > 0
 		x.PlanRefused = plan.refused
-	}, l.OverBudget)
+	}, l.OverBudget, land)
 }
 
 // runnerFailed handles a round that ended without a tree: if an
