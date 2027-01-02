@@ -121,7 +121,7 @@ func TestWhatStartsAClaimAnew(t *testing.T) {
 		"it can't get a newer one": {next: func(p *Report) { p.State = Trouble }},
 		"no form of a report":      {between: "x", want: rollout.LetGoOnce},
 		"a newer form":             {between: `{"v": 2}`, want: rollout.LetGoOnce},
-		"late":                     {between: gone(1)},
+		"late":                     {between: gone(1), want: rollout.LetGoOnce},
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := ordering(t)
@@ -242,4 +242,43 @@ func TestTheTimeBetweenTwoClaims(t *testing.T) {
 	d.comes(5*time.Second, gone(2))
 	d.Signed = signed
 	d.is(rollout.LetGoOnce, "5 s between them, and 8 s to read the second")
+}
+
+// A second machine has the same token, and the unit runs there or can't be let go of. Its report isn't read, and the numbers of
+// the first one follow on each other all the same. Each such report starts the time anew.
+func TestAReportThatIsNotReadStartsAClaimAnew(t *testing.T) {
+	for name, c := range map[string]struct {
+		after  time.Duration
+		err    error // of the go-ahead
+		seq    uint64
+		boot   string
+		status int
+	}{
+		"within a second of the other": {after: 500 * time.Millisecond, seq: 1, boot: strings.Repeat("c", 32), status: http.StatusTooManyRequests},
+		"the builder's own trouble":    {after: 5 * time.Second, err: errors.New("git can't be run"), seq: 1, boot: strings.Repeat("c", 32), status: http.StatusInternalServerError},
+		"late, as from a snapshot":     {after: 5 * time.Second, seq: 2, boot: boot, status: http.StatusConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := ordering(t)
+			d.comes(2*time.Second, gone(1))
+			d.comes(15*time.Second, gone(2))
+			d.is("", "before")
+			for seq := uint64(3); seq < 6; seq++ { // it comes after each one
+				other := good(c.seq)
+				other.Boot = c.boot
+				d.at, d.err = d.at.Add(c.after-2*time.Second), c.err // send adds these
+				if got := d.send("b", other); got != c.status {
+					t.Fatalf("it gets %d", got)
+				}
+				d.err = nil
+				if g := d.pump(); g.Counts {
+					t.Error("it counts after that")
+				}
+				d.comes(15*time.Second, gone(seq))
+				d.is(rollout.LetGoOnce, "the next")
+			}
+			d.comes(15*time.Second, gone(6))
+			d.is("", "when the other one is gone")
+		})
+	}
 }

@@ -31,7 +31,7 @@ func Ran(state, unit string) bool {
 type NoClaim struct {
 	Code string // a contract.NoClaim value
 	Err  error  // what a person can do about it
-	// Hangs: the look has stood at one process for so long that a person has to see to that one. The same code without it
+	// Hangs: the look has stood at one process, or at none, for so long that a person has to see to that one. The same code without it
 	// comes first.
 	Hangs bool
 }
@@ -132,11 +132,11 @@ func (h *NautHost) claim(unit string) (reconcile.Released, error) {
 // lookLimit is how long a look over all processes may take. A test shortens it.
 var lookLimit = 3 * time.Second
 
-// lookAt is the process that a look is at, nil before the first.
+// lookAt is the process that a look is at, and since when.
 type lookAt = atomic.Pointer[spot]
 
 type spot struct {
-	pid   int
+	pid   int // 0: at none, it lists them or asks for users
 	since time.Time
 }
 
@@ -146,14 +146,17 @@ func (h *NautHost) look(unit string) error {
 	stuck := func(l *lookAt) error {
 		s := l.Load()
 		switch {
-		case s == nil:
+		case s.pid == 0 && time.Since(s.since) < lookLimit:
 			return cantLook("the look at the processes of this machine isn't over. It goes on")
+		case s.pid == 0:
+			return &NoClaim{contract.NoClaimCantLook, fmt.Errorf("the look at the processes of this machine isn't over, and for %s it has waited for this machine to list them or to say whose they are. What to do: if this is still said in a few minutes, restart reef serve", time.Since(s.since).Round(time.Second)), true}
 		case time.Since(s.since) < lookLimit: // the next one may be where it is a moment later: nothing is wrong with this one
 			return cantLook("the look at the processes of this machine isn't over yet. It is at pid %d now, and goes on", s.pid)
 		}
-		return &NoClaim{contract.NoClaimCantLook, fmt.Errorf("the look at the processes of this machine isn't over: pid %d hasn't said for %s what it is. It can wait for a disk or a network folder that doesn't answer. What to do: see what it is (\"ls -l /proc/%[1]d/cwd\"), and end it or bring back what it waits for", s.pid, time.Since(s.since).Round(time.Second)), true}
+		return &NoClaim{contract.NoClaimCantLook, fmt.Errorf("the look at the processes of this machine isn't over: pid %d hasn't said for %s what it is. It can wait for a disk or a network folder that doesn't answer. What to do: see what it is (\"ls -l /proc/%[1]d/cwd\"), and end it or bring back what it waits for. If pid %[1]d has ended and this is still said, Reef itself waits for a folder that pid %[1]d was told: bring that folder back, or restart reef serve", s.pid, time.Since(s.since).Round(time.Second)), true}
 	}
 	at := new(lookAt)
+	at.Store(&spot{since: time.Now()})
 	if was := h.looking.Load(); was != nil || !h.looking.CompareAndSwap(nil, at) {
 		if was == nil {
 			was = at

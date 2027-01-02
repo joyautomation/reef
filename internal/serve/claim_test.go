@@ -500,15 +500,71 @@ func TestALookThatIsSlow(t *testing.T) {
 			t.Errorf("%+v, want %q and not %q", no, has, not)
 		}
 	}
+	at.Store(&spot{since: time.Now()})
 	says(false, "isn't over. It goes on", "pid")
+	at.Store(&spot{since: time.Now().Add(-2 * lookLimit)})
+	says(true, "for 6s it has waited for this machine to list them or to say whose they are. What to do: if this is still said in a few minutes, restart reef serve", "pid")
 	for pid := range 3 { // it is long under way, and came to this one just now
 		at.Store(&spot{pid + 5, time.Now()})
 		says(false, fmt.Sprintf("at pid %d now", pid+5), "end it")
 	}
 	at.Store(&spot{7, time.Now().Add(-2 * lookLimit)})
 	says(true, "pid 7 hasn't said for 6s", "goes on")
+	says(true, "If pid 7 has ended and this is still said, Reef itself waits for a folder that pid 7 was told: bring that folder back, or restart reef serve", "goes on")
 	g.h.looking.Store(nil)
 	g.yes()
+}
+
+// The look found a controller, and asks the system whose it is: that it waits there has to do with no process.
+func TestALookThatAsksForAUser(t *testing.T) {
+	g := released(t)
+	was, old := lookLimit, procAt
+	t.Cleanup(func() { lookLimit, procAt = was, old })
+	lookLimit = 100 * time.Millisecond
+	d := t.TempDir()
+	for p, body := range map[string]string{"self/mountinfo": "26 23 0:26 / /proc rw - proc proc rw\n", fmt.Sprintf("%d/stat", os.Getpid()): "", "7/stat": "7 (naut) S", "7/cmdline": "naut\x00run\x00"} {
+		p = filepath.Join(d, p)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(p), 0o755), os.WriteFile(p, []byte(body), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := filepath.Join(d, "7", "status") // a pipe that nobody writes to
+	if err := errors.Join(os.Symlink("/elsewhere/units/u", filepath.Join(d, "7", "cwd")), unix.Mkfifo(status, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	procAt = d
+	says := func(has string) {
+		t.Helper()
+		_, err := g.h.Claim("u")
+		if err == nil || !strings.Contains(err.Error(), has) || strings.Contains(err.Error(), "pid") {
+			t.Errorf("%v, want %q and no pid", err, has)
+		}
+	}
+	says("isn't over")
+	lookLimit = time.Minute
+	says("It goes on") // it asks only since a moment ago
+	lookLimit = 100 * time.Millisecond
+	time.Sleep(lookLimit)
+	says("restart reef serve")
+	w, err := os.OpenFile(status, os.O_RDWR, 0) // it waits for no reader
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(w, "Uid:\t0\t0\t0\t0")
+	w.Close()
+	waitFor(t, "the look to end", func() bool { return g.h.looking.Load() == nil })
+
+	// And before it is at the first process.
+	mounts := filepath.Join(d, "self", "mountinfo")
+	if err := errors.Join(os.Remove(mounts), unix.Mkfifo(mounts, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	says("restart reef serve")
+	if w, err = os.OpenFile(mounts, os.O_RDWR, 0); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+	waitFor(t, "that look to end", func() bool { return g.h.looking.Load() == nil })
 }
 
 // A run that couldn't have the lock at its start gets it once it can, and has it until it ends. Before that no unit is claimed.

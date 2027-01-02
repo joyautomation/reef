@@ -148,10 +148,10 @@ func (b *Book) Open(state string) {
 // Take takes a report that came with the token of the instance from.
 func (b *Book) Take(ctx context.Context, from string, body io.Reader) error {
 	err := b.take(ctx, from, body)
-	var no *Refusal
-	if errors.As(err, &no) && no.Status != http.StatusTooManyRequests && no.Status != http.StatusConflict {
+	if err != nil { // whatever it was: another machine with the same token can have sent it, and it isn't read
 		b.forgetClaims(from)
 	}
+	var no *Refusal
 	if errors.As(err, &no) && no.Status != http.StatusTooManyRequests {
 		b.tell("refused "+from, "a report of %s is refused: %s", from, no.Why)
 	}

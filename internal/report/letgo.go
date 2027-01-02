@@ -65,7 +65,8 @@ func (p Report) runs(unit string) bool {
 	return false
 }
 
-// forgetClaims is for a report of the instance that came and can't be used: nobody knows what it would have said.
+// forgetClaims is for a report of the instance that came and wasn't taken: nobody knows what it would have said, nor whether
+// it was from the same machine as the others.
 func (b *Book) forgetClaims(instance string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
