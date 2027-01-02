@@ -25,9 +25,16 @@ type CuttleRequest struct {
 	MergeCommit string
 }
 
-// terminalStates are cuttle's terminal request states. Any other value, including
-// one added later, counts as open.
-var terminalStates = map[string]bool{"applied": true, "rejected": true, "apply-failed": true, "failed": true}
+// terminalStates are the request states that the report takes as ended. Any other value, including
+// one added later, counts as open. Each state of internal/store has its decision in the test.
+//
+// An apply-failed request is ended although a person can have it tried again. A planned one
+// made no change, so standing passes over it: it is neither open nor an attempt.
+//
+// applied-here and unconfirmed stay open, as a unit on another instance isn't confirmed.
+var terminalStates = map[string]bool{"applied": true, "rejected": true, "apply-failed": true, "failed": true, statePlanned: true}
+
+const statePlanned = "planned"
 
 // IsOpenRequest reports whether a request state is not terminal. An unknown state counts as open.
 func IsOpenRequest(state string) bool { return !terminalStates[state] }
@@ -139,6 +146,7 @@ func standing(mine []CuttleRequest) standingOf {
 	for i := range mine {
 		r := &mine[i]
 		switch {
+		case r.State == statePlanned:
 		case IsOpenRequest(r.State):
 			if open == nil {
 				open = r

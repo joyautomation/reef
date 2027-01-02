@@ -2,9 +2,17 @@ package gap
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/joyautomation/reef/internal/store"
 )
 
 // instanceWith is a differs-tree instance document with the given requests JSON.
@@ -145,6 +153,112 @@ func TestHeldAndRecurredNeedAFreshInstanceCapture(t *testing.T) {
 		}
 		if f.Closer != CloserAgent || (f.Request != nil && (f.Request.Held != "" || f.Request.Recurred)) {
 			t.Errorf("%s: stale capture set held or recurred: %+v", name, f)
+		}
+	}
+}
+
+// storeStates are the values of the constants declared as `Name State = "..."`, read from the source: the
+// states that are only shown are not in store.States.
+func storeStates(t *testing.T) []string {
+	t.Helper()
+	files, err := filepath.Glob("../store/*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		af, err := parser.ParseFile(token.NewFileSet(), f, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(af, func(n ast.Node) bool {
+			v, ok := n.(*ast.ValueSpec)
+			if !ok {
+				return true
+			}
+			if id, ok := v.Type.(*ast.Ident); !ok || id.Name != "State" {
+				return true
+			}
+			for _, x := range v.Values {
+				lit, ok := x.(*ast.BasicLit)
+				if !ok {
+					t.Fatalf("%s: a State constant that is no string literal", f)
+				}
+				s, err := strconv.Unquote(lit.Value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				out = append(out, s)
+			}
+			return true
+		})
+	}
+	return out
+}
+
+// Every state of a request has a decision here: a new one fails until somebody makes it.
+func TestEveryStoreStateIsDecided(t *testing.T) {
+	const open, ended, passed = "open", "ended", "passed over"
+	want := map[store.State]string{
+		store.Queued: open, store.Working: open, store.Questions: open, store.Gating: open,
+		store.Review: open, store.Approved: open, store.Applying: open,
+		store.Applied: ended, store.Rejected: ended, store.ApplyFailed: ended, store.Failed: ended,
+		store.Planned: passed,
+		// Shown states. A capture has only the first two of these.
+		store.AppliedHere: open, store.Unconfirmed: open,
+		store.Merged: open, store.RollingOut: open, store.Stopped: open,
+	}
+	found := storeStates(t)
+	for _, s := range store.States {
+		if !slices.Contains(found, string(s)) {
+			t.Fatalf("the source scan missed %q", s)
+		}
+	}
+	if len(found) != len(want) {
+		t.Errorf("%d states in the store, %d decided here", len(found), len(want))
+	}
+	for _, s := range found {
+		d, ok := want[store.State(s)]
+		if !ok {
+			t.Errorf("state %q has no decision: is a request in it open, ended or passed over?", s)
+			continue
+		}
+		if IsOpenRequest(s) != (d == open) {
+			t.Errorf("%q: IsOpenRequest = %v, want %s", s, IsOpenRequest(s), d)
+		}
+		kind := standing([]CuttleRequest{{ID: "r-1", State: s}}).kind
+		if (kind == standOpen) != (d == open) || (kind == "") != (d == passed) {
+			t.Errorf("%q: standing %q, want %s", s, kind, d)
+		}
+	}
+}
+
+// A planned request changed nothing: it is no attempt, and hides no other request.
+func TestPlannedRequestIsPassedOver(t *testing.T) {
+	st := standing([]CuttleRequest{{ID: "r-4", State: "planned"}, {ID: "r-3", State: "planned"}, {ID: "r-2", State: "planned"}, {ID: "r-1", State: "rejected"}})
+	if st.kind != standRejected || st.req.ID != "r-1" || st.attempts != 0 {
+		t.Fatalf("%+v", st)
+	}
+	reqs := "[" + req("r-3", "planned") + "," + req("r-2", "planned") + "," + req("r-1", "planned") + "]"
+	caps := fstest.MapFS{}
+	putInstance(caps, "lab-1", t3, instanceWith(reqs), false)
+	f := appliedReport(t, plcDesign(), caps, treesA)["plc/unit-a/applied"]
+	if !f.Open || f.Closer != CloserAgent || f.Request != nil {
+		t.Fatalf("%+v", f)
+	}
+}
+
+// A unit on another instance isn't confirmed, so the request isn't done.
+func TestUnconfirmedElsewhereStaysOpen(t *testing.T) {
+	for _, state := range []string{"applied-here", "unconfirmed"} {
+		caps := fstest.MapFS{}
+		putInstance(caps, "lab-1", t3, instanceWith("["+req("r-1", state)+"]"), false)
+		f := appliedReport(t, plcDesign(), caps, treesA)["plc/unit-a/applied"]
+		if f.Request == nil || !strings.Contains(f.Observed, "cuttle request r-1 is "+state+"; not filed again") {
+			t.Errorf("%s: %+v", state, f)
 		}
 	}
 }

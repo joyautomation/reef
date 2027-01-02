@@ -440,8 +440,10 @@ reef reads only its contract fields (`schema`, `diagnostics[].file/line/severity
   other capitals or with `-` for the dot (`reef.instance/v2`, `reef.instance/V1`, `reef-instance/v1`, no version), whatever its other
   captures say, older or newer. Take such a capture out of the folder, and collect again. None is
   ever `ok`.
-- **What an instance says after a restart.** `apply_result` is `none` until the first apply after the
-  instance started, and `applied_at` is then `null`. Only `ok` counts, so such a unit is `differs`.
+- **What an instance says after a restart.** A start is itself an apply of the instance's units. So
+  `apply_result` is `none`, and `applied_at` `null`, only until that first apply is through, and a
+  healthy unit has its result again right after a restart. A unit that the start couldn't bring to its
+  version says so (`failed` or `rolled-back`). Only `ok` counts, so anything else is `differs`.
 - **Applied tree (`plc/<id>/applied`).** The instance's capture lists the unit, `apply_result`
   and `health` are both `ok` (anything else is `differs`), and the unit's `tree` equals the tree
   id of the design's `cuttle/units/<unit>`. Trees, not commits. The design's tree id is a gap
@@ -808,6 +810,15 @@ a fix worked. The text output hides `ok` by default.
   *after* that one (the finding's own evidence capture, which for a `naut-check` finding is not the
   instance capture), never at or before it. `held` and `recurred` need a fresh instance capture. Request ids and states are shown only if
   they are `[a-z0-9-]`, since they come from outside.
+- **Which requests are open.** `applied`, `rejected`, `failed` and `apply-failed` are ends. A
+  `planned` request changed nothing, so it is passed over: no note, and no attempt. Every other state
+  is open ("not filed again"), also one that this version doesn't know. The capture has the state as
+  Reef tells it to a service: `merged` reads `applied`, `rolling-out` reads `applying`, and `stopped`
+  reads `apply-failed`. So a stopped rollout counts as an ended try, although it isn't over: a person
+  may still have it go on. `applied-here` and `unconfirmed` are open, since a unit on another
+  instance isn't confirmed. The README tells a program that waits for `applied` to take these two as
+  well; this report is stricter. Reef doesn't change such a request by itself, also when the other
+  instances report that they run it, so a gap with one behind it isn't filed again.
 - **`closer`** is the check's static default: `tool`, `agent` or `person`. The report does not
   decide how a gap gets closed. Providers and cuttle do that.
 - **Secrets are redacted** in `observed` and in config-line keys (password hashes, SNMP
