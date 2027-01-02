@@ -262,12 +262,12 @@ func TestGitShowsOnlyWhatAnInstanceNeeds(t *testing.T) {
 		into := "into" + v
 		git(t, b.dir, "init", "-q", "--bare", into)
 		dir := "--git-dir=" + filepath.Join(b.dir, into)
-		if out, err := b.git(v, dir, "fetch", "-q", "--depth=1", u, "+refs/reef/go:refs/look"); err != nil {
+		if out, err := b.git(v, dir, "fetch", "-q", "--no-tags", "--depth=1", u, "+refs/reef/go:refs/look"); err != nil {
 			t.Errorf("protocol %s, a look at the go-ahead: %v %s", v, err, out)
 		}
 		for what, ref := range map[string]string{"a hidden branch": "private", "a hidden tag": "refs/tags/t", "a branch of a change": "refs/heads/reef/r-1",
 			"another ref of Reef's": "refs/reef/pending", "a hidden commit": b.hidden} {
-			out, err := b.git(v, dir, "fetch", "-q", u, ref)
+			out, err := b.git(v, dir, "fetch", "-q", "--no-tags", u, ref)
 			if err == nil {
 				t.Errorf("protocol %s: %s is handed out: %s", v, what, out)
 			}
@@ -275,9 +275,19 @@ func TestGitShowsOnlyWhatAnInstanceNeeds(t *testing.T) {
 				t.Fatalf("protocol %s, %s: the hidden commit is here: %s", v, what, out)
 			}
 		}
-		if out, err := b.git(v, dir, "fetch", "-q", "--unshallow", u, "+refs/reef/go:refs/go", "+refs/heads/main:refs/main"); err != nil || git(t, b.dir, dir, "rev-parse", "refs/main") != b.main {
+		// A history that was cut short isn't made whole: Reef looks in a repo that it throws away.
+		if out, err := b.git(v, dir, "fetch", "-q", "--no-tags", "--unshallow", u, "+refs/reef/go:refs/go"); err == nil || !strings.Contains(out, "HTTP 400") {
+			t.Errorf("protocol %s, the rest: %v %s", v, err, out)
+		}
+		into += "whole"
+		git(t, b.dir, "init", "-q", "--bare", into)
+		dir = "--git-dir=" + filepath.Join(b.dir, into)
+		if out, err := b.git(v, dir, "fetch", "-q", "--no-tags", u, "+refs/reef/go:refs/go", "+refs/heads/main:refs/main"); err != nil || git(t, b.dir, dir, "rev-parse", "refs/main") != b.main {
 			t.Errorf("protocol %s, all of it: %v %s", v, err, out)
 		}
+	}
+	if out, err := b.git("2", "--git-dir="+filepath.Join(b.dir, "into2"), "fetch", "-q", "--refetch", u, "+refs/heads/main:refs/kept"); err == nil || !strings.Contains(out, "HTTP 400") {
+		t.Errorf("a fetch that asks for the tags along: %v %s", err, out)
 	}
 	for _, x := range []string{b.b1, b.hidden, "/git/", "Basic"} {
 		if strings.Contains(b.said(), x) {
@@ -540,7 +550,7 @@ func TestServeIsStopped(t *testing.T) {
 	}
 }
 
-// slowGit has the box's git be a script: it lists the refs as git does, and runs do for a fetch.
+// slowGit has the box's git be a script: it does what the start asks for as git does, and runs do for a fetch.
 func slowGit(t *testing.T, b *box, do string) {
 	t.Helper()
 	real, err := exec.LookPath("git")
@@ -548,7 +558,7 @@ func slowGit(t *testing.T, b *box, do string) {
 		t.Fatal(err)
 	}
 	d := folder(t)
-	if err := os.WriteFile(filepath.Join(d, "git"), fmt.Appendf(nil, "#!/bin/sh\ncase \"$*\" in *info-refs*) exec %q \"$@\";; esac\n%s\n", real, do), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(d, "git"), fmt.Appendf(nil, "#!/bin/sh\ncase \"$*\" in *info-refs*|*symbolic-ref*) exec %q \"$@\";; esac\n%s\n", real, do), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", d+":"+os.Getenv("PATH"))

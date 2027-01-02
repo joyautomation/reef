@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -252,6 +253,7 @@ func (b *Server) serveGit(w http.ResponseWriter, r *http.Request, box, call stri
 	}
 	defer leave()
 	var in []byte
+	var wants []string
 	if call == fetch {
 		if r.Header.Get("Content-Type") != "application/x-git-upload-pack-request" {
 			say(w, http.StatusUnsupportedMediaType, "not what git sends")
@@ -262,6 +264,11 @@ func (b *Server) serveGit(w http.ResponseWriter, r *http.Request, box, call stri
 			return
 		} else if err != nil {
 			say(w, http.StatusBadRequest, "not what git sends")
+			return
+		}
+		if wants, err = readAsk(in); err != nil {
+			b.tell("ask "+box, "a fetch of %s was refused: %v", box, err)
+			say(w, http.StatusBadRequest, "not what Reef's fetches send")
 			return
 		}
 	}
@@ -295,21 +302,42 @@ func (b *Server) serveGit(w http.ResponseWriter, r *http.Request, box, call stri
 		out.kind, out.first = "application/x-git-upload-pack-advertisement", "001e# service=git-upload-pack\n0000"
 		said, err = b.git.refs(ctx, out)
 	} else {
-		said, err = b.git.run(ctx, bytes.NewReader(in), out)
-		said = "" // it can quote what the caller sent
+		var not string
+		if len(wants) > 0 {
+			not, err = b.git.notCommit(ctx, wants)
+		}
+		switch {
+		case err != nil:
+		case not != "":
+			_, err = io.WriteString(out, notOurs(not))
+			b.refused(box)
+		default:
+			_, err = b.git.run(ctx, bytes.NewReader(in), out, b.git.pack()) // what it says can quote what the caller sent
+		}
 	}
 	began := out.end(ctx.Err() != nil)
+	var exit *exec.ExitError
 	switch {
 	case err == nil || r.Context().Err() != nil:
 		return
 	case ctx.Err() != nil:
-		b.tell("git time", "git for %s was ended: it took longer than %v", box, most)
+		b.tell("time "+box, "git for %s was ended: it took longer than %v", box, most)
+	case call == listRefs:
+		b.tell("refs "+box, "git for %s failed: %v %s. Can box-serve's user read all of %s?", box, err, said, b.s.Repo)
+	case errors.As(err, &exit) && exit.ExitCode() == 128: // git's own no
+		b.refused(box)
 	default:
-		b.tell("git", "git for %s failed: %v %s. Can box-serve's user read all of %s?", box, err, said, b.s.Repo)
+		b.tell("git "+box, "git for %s failed: %v", box, err)
 	}
 	if !began && ctx.Err() == nil {
 		say(w, http.StatusInternalServerError, "git failed")
 	}
+}
+
+// refused logs a fetch to which git, or what is looked at before it, says no. Any token holder can cause that, so it is no sign
+// of a fault, and it is told for each box: one can't keep what is said of another out of the log.
+func (b *Server) refused(box string) {
+	b.tell("no "+box, "%s asked for something that isn't there, isn't shown, or can't be read by box-serve's user", box)
 }
 
 // passReport passes a report on to serve, and serve's status back. Whose the token is, and whether the report is taken, is
@@ -374,7 +402,7 @@ func (b *Server) passReport(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tell logs a line, at most once a minute for each kind.
+// tell logs a line, at most once a minute for each kind. What a caller can cause has the box's name in its kind.
 func (b *Server) tell(kind, format string, a ...any) {
 	b.mu.Lock()
 	was, ok := b.told[kind]

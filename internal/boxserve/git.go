@@ -97,7 +97,12 @@ func (g *gitCopy) args(more ...string) []string {
 	} {
 		a = append(a, "-c", c)
 	}
-	return append(append(a, "--no-pager", "upload-pack", "--strict", "--stateless-rpc"), append(more, g.dir)...)
+	return append(append(a, "--no-pager"), more...)
+}
+
+// pack is the call of git upload-pack.
+func (g *gitCopy) pack(more ...string) []string {
+	return g.args(append(append([]string{"upload-pack", "--strict", "--stateless-rpc"}, more...), g.dir)...)
 }
 
 // env is the whole environment of git: nothing is inherited, and nothing of a call is in it.
@@ -107,9 +112,9 @@ func (g *gitCopy) env() []string {
 		"GIT_NO_REPLACE_OBJECTS=1", "GIT_NO_LAZY_FETCH=1", "GIT_OPTIONAL_LOCKS=0"}, g.more...)
 }
 
-// run gives out what git says to in, until ctx ends. said is git's error, which can quote in.
-func (g *gitCopy) run(ctx context.Context, in io.Reader, out io.Writer, more ...string) (said string, err error) {
-	cmd := exec.CommandContext(ctx, g.sh, g.args(more...)...)
+// run gives out what git, called with args, says to in, until ctx ends. said is git's error, which can quote in.
+func (g *gitCopy) run(ctx context.Context, in io.Reader, out io.Writer, args []string) (said string, err error) {
+	cmd := exec.CommandContext(ctx, g.sh, args...)
 	errs := gitws.Output{Most: maxSaid, Drop: true}
 	cmd.Env, cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = g.env(), "/", in, out, &errs
 	err = remote.RunGroup(cmd)
@@ -121,15 +126,23 @@ func (g *gitCopy) run(ctx context.Context, in io.Reader, out io.Writer, more ...
 
 // refs is the call for the list of refs, which comes first.
 func (g *gitCopy) refs(ctx context.Context, out io.Writer) (said string, err error) {
-	return g.run(ctx, nil, out, "--http-backend-info-refs")
+	return g.run(ctx, nil, out, g.pack("--http-backend-info-refs"))
 }
 
-// try has git list the refs, as for a box.
+// try has git list the refs, as for a box, and looks where HEAD points: git names that branch in the list, also when it is hidden.
 func (g *gitCopy) try(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	if said, err := g.refs(ctx, io.Discard); err != nil {
 		return fmt.Errorf("git can't hand out %s: %w: %s", g.dir, err, said)
+	}
+	var head bytes.Buffer
+	said, err := g.run(ctx, nil, &head, g.args("--git-dir="+g.dir, "symbolic-ref", "--quiet", "HEAD"))
+	if exit := (*exec.ExitError)(nil); err != nil && !(errors.As(err, &exit) && exit.ExitCode() == 1) { // 1: it is a commit
+		return fmt.Errorf("git can't say where the HEAD of %s points: %w: %s", g.dir, err, said)
+	}
+	if head.String() != remote.MainRef+"\n" {
+		return fmt.Errorf("the HEAD of %s must be %s, as every box is told the name that it has: git --git-dir %s symbolic-ref HEAD %s", g.dir, remote.MainRef, g.dir, remote.MainRef)
 	}
 	return nil
 }

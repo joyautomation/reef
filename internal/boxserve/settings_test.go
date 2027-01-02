@@ -148,10 +148,19 @@ func TestStartIsRefused(t *testing.T) {
 	if err := os.Symlink(b.s.Repo, link); err != nil {
 		t.Fatal(err)
 	}
+	// Copies whose HEAD is another branch, and a commit.
+	named, at := filepath.Join(b.dir, "named.git"), filepath.Join(b.dir, "at.git")
+	for _, c := range []string{named, at} {
+		git(t, b.dir, "clone", "-q", "--bare", b.s.Repo, c)
+	}
+	git(t, named, "symbolic-ref", "HEAD", "refs/heads/private")
+	git(t, at, "update-ref", "--no-deref", "HEAD", b.main)
 	for word, edit := range map[string]func(s *Settings){
 		"every box would refuse it": func(s *Settings) { s.Key = other },
 		"the secret":                func(s *Settings) { s.Secret = b.write("open", strings.Repeat("s", 44), 0o644) },
 		"must be a bare repository": func(s *Settings) { s.Repo = filepath.Join(b.dir, "src") },
+		"must be refs/heads/main":   func(s *Settings) { s.Repo = named },
+		"must be refs/heads/main,":  func(s *Settings) { s.Repo = at },
 		"has a link on the way":     func(s *Settings) { s.Repo = link },
 		"the git tokens":            func(s *Settings) { s.GitTokens = filepath.Join(b.dir, "none") },
 	} {
@@ -173,7 +182,7 @@ func TestStartIsRefused(t *testing.T) {
 	g.more, g.before = []string{others}, append([]string{}, g.before...)
 	// The same without its path. Not every git that Reef runs with looks at the owner here (2.43 does, 2.56.1 doesn't): with one
 	// that doesn't, the try above shows nothing of it.
-	args := g.args("--http-backend-info-refs")
+	args := g.pack("--http-backend-info-refs")
 	for i, a := range args {
 		if strings.HasPrefix(a, "safe.directory=") {
 			args[i] = "safe.directory=/elsewhere"
