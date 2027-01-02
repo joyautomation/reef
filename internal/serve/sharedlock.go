@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -16,6 +17,10 @@ import (
 // left running. So each run also holds a lock at a place that all of them know, by the system's id and the unit. They hold
 // it together (shared), so it keeps no run from starting. Who can take it alone knows that no run of the unit is left on
 // this machine. A container with a /run of its own doesn't see it.
+//
+// A serve holds it too, for as long as it has the unit (hold): from before it does anything for a start until the unit is
+// stopped. Between two runs of a controller that ends by itself, and while a start is under way, there is no process to see.
+// An older Reef's serve doesn't do that.
 
 // SharedLocks is NautHost.SystemLocks for the system with this id, "" for none.
 func SharedLocks(system string) string {
@@ -28,24 +33,23 @@ func SharedLocks(system string) string {
 // lockFolder is where every user may make a file. Nothing in it is trusted.
 const lockFolder = "/run/lock"
 
-// shareLock gives the file at path with the lock on it, for the child. Nil: there is no path, or it can't be had. That is
-// logged once, and the run goes on without it: anybody can put a file there.
-func shareLock(ctx context.Context, path string) *os.File {
+// shareLock gives the file at path for the child, and whether the lock is on it. Nil: there is no path, or the file can't be
+// had. Without the lock that is logged once, and the run goes on: anybody can put a file there.
+func shareLock(ctx context.Context, path string) (f *os.File, has bool) {
 	if path == "" {
-		return nil
+		return nil, false
 	}
 	f, err := openShared(path)
 	if err == nil {
 		if err = waitShared(ctx, f); err == nil {
 			unshared.Delete(path)
-			return f
+			return f, true
 		}
-		f.Close()
 	}
 	if _, was := unshared.LoadOrStore(path, true); !was && ctx.Err() == nil {
 		log.Printf("reef: the lock %s can't be had, and the unit starts without it: %v. It would show a controller that another reef serve on this machine left running", path, err)
 	}
-	return nil
+	return f, false
 }
 
 var unshared sync.Map // the paths for which that was logged
@@ -77,7 +81,63 @@ func openShared(path string) (*os.File, error) {
 	return f, nil
 }
 
-// waitShared tries for a moment: who takes the lock alone to look has it only that long.
+// hold is the lock as the serve has it. One that couldn't be had is tried for until drop.
+type hold struct {
+	f           *os.File
+	has         atomic.Bool
+	ended, done chan struct{}
+}
+
+func holdShared(ctx context.Context, path string) *hold {
+	f, has := shareLock(ctx, path)
+	o := &hold{f: f, ended: make(chan struct{}), done: make(chan struct{})}
+	o.has.Store(has || path == "")
+	if f == nil || has {
+		close(o.done)
+		return o
+	}
+	go func() {
+		defer close(o.done)
+		if lockLater(f, o.ended) {
+			unshared.Delete(path)
+			o.has.Store(true)
+		}
+	}()
+	return o
+}
+
+// drop lets go of it, once.
+func (o *hold) drop() {
+	close(o.ended)
+	<-o.done
+	if o.f != nil {
+		o.f.Close()
+	}
+}
+
+// lockLater is for a run that started with f and without the lock on it. The child has the same open file, and the lock is on
+// that and not on a process: taken here, the child has it until it ends, whatever becomes of this process. A hold is such a
+// file without a child. It returns with true once it is, and with false when ended is closed first.
+func lockLater(f *os.File, ended <-chan struct{}) bool {
+	t := time.NewTicker(lockAgain)
+	defer t.Stop()
+	for {
+		select {
+		case <-ended:
+			return false
+		case <-t.C:
+			if unix.Flock(int(f.Fd()), unix.LOCK_SH|unix.LOCK_NB) == nil {
+				return true
+			}
+		}
+	}
+}
+
+// lockAgain is the time between two tries of lockLater. A test shortens it.
+var lockAgain = time.Second
+
+// waitShared tries for a moment, lockSettle. Who takes the lock alone (nobodyHas) has it for far less than that, or a run that
+// starts just then would be without it for a while.
 func waitShared(ctx context.Context, f *os.File) error {
 	end := time.Now().Add(lockSettle)
 	for {

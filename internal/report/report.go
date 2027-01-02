@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/joyautomation/reef/internal/goahead"
 	"github.com/joyautomation/reef/internal/runnerapi"
 )
 
@@ -41,7 +42,12 @@ const (
 	//	   says nothing of that. As the one that gets it, it starts the unit without a check, and without its saved values.
 	//	2: as 1, and each start is checked. The one that a unit left doesn't start it again, whatever version runs. The one
 	//	   that gets it doesn't start it before each instance that had it has let go by the go-ahead.
-	KnowsMoves = 2
+	//	   Not checked is a controller that ended by itself and is started again within the same run of serve: the one that a
+	//	   unit leaves stops it by the go-ahead (follow.release), and until then it runs there anyway. That is for an
+	//	   instance that follows: a builder's own applies stop it as any unit that a version is without, with no release.
+	//	3: as 2, and the one that a unit leaves stops it by the order alone, with a copy of what it saved last, and says in its
+	//	   reports whether it has let go (Report.Leaves).
+	KnowsMoves = 3
 
 	// KnowsDesign is what this Reef knows of the site design in a system repo, for Report.Design.
 	//	1: a change of the design's files alone restarts no unit.
@@ -81,6 +87,22 @@ type Report struct {
 	Held *Held `json:"held,omitempty"`
 	// HoldUnread: it can't read whether that is so, and runs nothing new.
 	HoldUnread bool `json:"hold_unread,omitempty"`
+	// Leaves are the units that the go-ahead in Obeys orders away from here, once they had their turn.
+	Leaves []Leave `json:"leaves,omitempty"`
+}
+
+// Leave is how far one of them is. It has Claim or Why, never both.
+type Leave struct {
+	Unit  string `json:"unit"`
+	Claim *Claim `json:"claim,omitempty"`
+	Why   string `json:"why,omitempty"` // why there is none: a contract.NoClaim value, or one that a newer Reef has
+}
+
+// Claim is the instance's word that no controller of the unit runs on its machine, worked out for this one report.
+type Claim struct {
+	Values string    `json:"values"`          // as goahead.Move.Values
+	At     time.Time `json:"at"`              // when they were saved
+	Clean  bool      `json:"clean,omitempty"` // its controller ended by itself; else they can lack the last seconds
 }
 
 // Held is who went back, when, and from which version.
@@ -113,6 +135,7 @@ var (
 	hashRE   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	commitRE = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 	nameRE   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+	whyRE    = regexp.MustCompile(`^[a-z][a-z-]{0,31}$`)
 	systemRE = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 )
 
@@ -186,6 +209,18 @@ func (p Report) check() error {
 			return bad("unit")
 		}
 		seen[u.Unit] = true
+	}
+	if len(p.Leaves) > maxUnits || len(p.Leaves) > 0 && p.Obeys == (Obeys{}) {
+		return bad("leaves")
+	}
+	leaves := map[string]bool{}
+	for _, l := range p.Leaves {
+		c := l.Claim
+		if !nameRE.MatchString(l.Unit) || leaves[l.Unit] || (c == nil) == (l.Why == "") || l.Why != "" && !whyRE.MatchString(l.Why) ||
+			c != nil && (c.At.IsZero() || c.Values != goahead.NoValues && !hashRE.MatchString(c.Values)) {
+			return bad("leaves")
+		}
+		leaves[l.Unit] = true
 	}
 	return nil
 }

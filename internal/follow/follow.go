@@ -62,6 +62,7 @@ type Plant interface {
 	EndLeftovers(ctx context.Context)
 	// Running are the units that run, each with its version.
 	Running() map[string]string
+	Releaser
 }
 
 // Follower keeps the units of one instance on what the builder has signed for it. Set all
@@ -81,12 +82,14 @@ type Follower struct {
 	last    string                // the version of the last apply that came to its end
 	tried   contract.ApplyRequest // that apply, and what came of it (Took)
 	came    contract.ApplyResult
-	lacks   bool // that one left a unit down, or didn't try the version on it
-	began   bool // the first apply has come: nothing of an earlier serve runs
+	lacks   bool               // that one left a unit down, or didn't try the version on it
+	began   bool               // the first apply has come: nothing of an earlier serve runs
+	leaves  map[string]leaving // the units that go to another instance
 
-	fmu sync.Mutex // an export asks st and way for a hash at any time; only this package's loop changes them
-	st  state
-	way way
+	fmu   sync.Mutex // an export asks st and way for a hash at any time; only this package's loop changes them, and asked
+	st    state
+	way   way
+	asked Leaving // the units that go to another instance, for a report
 
 	wayBad string // why backFile can't be used: new versions wait then
 	moved  bool   // the units had their turn for the hold, since this start and since the click
@@ -255,6 +258,9 @@ func (f *Follower) ready(ctx context.Context) (word, ok bool) {
 func quote(d *Dir) string { return strings.TrimSuffix(d.path, "/follow") }
 
 func (f *Follower) holds(h hold, text string) {
+	if u := f.unreleased(); u != "" {
+		text = u + ". " + text // a command can be at the end of it
+	}
 	if f.hold != h {
 		f.Logf("reef serve: NO UNIT IS STARTED. %s", text)
 	}
@@ -484,23 +490,27 @@ func (f *Follower) take(ctx context.Context, tip string) (err error) {
 	} else if !bytes.Equal(rec, rec2) || !bytes.Equal(sig, sig2) {
 		return errors.New("the git server's go-ahead changed while it was fetched")
 	}
+	var between []goahead.Record
 	if hash != base.Hash {
-		if next, err = f.follows(ctx, tip, r, hash, base); err != nil {
+		if next, between, err = f.follows(ctx, tip, r, hash, base); err != nil {
 			return err
 		}
+	}
+	if f.st.Floor != nil { // what came before that one wasn't seen here
+		between = append([]goahead.Record{{}}, between...)
 	}
 	files, err := f.check(ctx, r)
 	if err != nil {
 		return err
 	}
-	return f.obey(ctx, rec, sig, r, next, files)
+	return f.obey(ctx, rec, sig, r, between, next, files)
 }
 
 // follows refuses r, at commit tip and with the hash hash, unless the hashes in it and in the go-ahead
 // records before it lead back to base. The numbers alone say nothing: one that was given up is left out,
 // and two builders that sign with one key both count on. Each record on the way is held to what an instance
-// that saw it come would have held it to, so that a term has one key. It gives the state after r.
-func (f *Follower) follows(ctx context.Context, tip string, r goahead.Record, hash string, base goahead.State) (goahead.State, error) {
+// that saw it come would have held it to, so that a term has one key. It gives the state after r, and the ones between, oldest first.
+func (f *Follower) follows(ctx context.Context, tip string, r goahead.Record, hash string, base goahead.State) (goahead.State, []goahead.Record, error) {
 	type link struct {
 		goahead.Record
 		hash string
@@ -509,11 +519,11 @@ func (f *Follower) follows(ctx context.Context, tip string, r goahead.Record, ha
 	for r.Prev != base.Hash {
 		broken := refuse("the go-ahead number %d doesn't follow number %d, the newest one here: the ones before it lead elsewhere", r.Number, base.Number)
 		if r.Prev == "" {
-			return base, broken
+			return base, nil, broken
 		}
 		parents, err := f.Repo.Parents(ctx, tip)
 		if err != nil {
-			return base, err
+			return base, nil, err
 		}
 		found := false
 		// The builder gives it a parent for the one before it and one for each version that it names. More is
@@ -521,27 +531,27 @@ func (f *Follower) follows(ctx context.Context, tip string, r goahead.Record, ha
 		for _, p := range parents[:min(len(parents), 1+len(r.Instances))] {
 			rec, sig, err := f.Repo.ReadGoAhead(ctx, p)
 			if ctx.Err() != nil {
-				return base, ctx.Err()
+				return base, nil, ctx.Err()
 			}
 			if errors.Is(err, gitws.ErrNotRun) {
-				return base, err
+				return base, nil, err
 			}
 			if err != nil || goahead.Hash(rec) != r.Prev {
 				continue // the version, or not the one that is meant
 			}
 			b, err := f.id.keys.Open(rec, sig)
 			if err != nil {
-				return base, err
+				return base, nil, err
 			}
 			if b.Number >= r.Number || b.Number <= base.Number {
-				return base, broken
+				return base, nil, broken
 			}
 			way = append(way, link{b, r.Prev})
 			tip, r, found = p, b, true
 			break
 		}
 		if !found {
-			return base, broken
+			return base, nil, broken
 		}
 	}
 	s := base
@@ -550,6 +560,7 @@ func (f *Follower) follows(ctx context.Context, tip string, r goahead.Record, ha
 		before = &f.st.rec
 	}
 	var no *goahead.Refused
+	var between []goahead.Record
 	look := f.look(ctx)
 	for i, l := range slices.Backward(way) {
 		next, err := s.Next(l.Record, l.hash)
@@ -557,13 +568,16 @@ func (f *Follower) follows(ctx context.Context, tip string, r goahead.Record, ha
 			err = l.Steps(*before, s.Hash, look)
 		}
 		if i > 0 && errors.As(err, &no) {
-			return base, refuse("the go-ahead number %d, which came before it, doesn't hold: %s", l.Number, no.Why)
+			return base, nil, refuse("the go-ahead number %d, which came before it, doesn't hold: %s", l.Number, no.Why)
 		} else if err != nil {
-			return base, err
+			return base, nil, err
 		}
 		s, before = next, &l.Record
+		if i > 0 {
+			between = append(between, l.Record)
+		}
 	}
-	return s, nil
+	return s, between, nil
 }
 
 // look is what the rules on moves ask, for one go-ahead: of the files that were held to their signed hash, and of the repo
@@ -742,8 +756,8 @@ func (f *Follower) moves(ctx context.Context, r goahead.Record, c string, sys *s
 }
 
 // obey saves that r is the go-ahead obeyed. From then on nothing older is, whatever happens
-// to this process before a unit has it.
-func (f *Follower) obey(ctx context.Context, rec, sig []byte, r goahead.Record, next goahead.State, files map[string]string) error {
+// to this process before a unit has it. between are those since the last one that were never obeyed here.
+func (f *Follower) obey(ctx context.Context, rec, sig []byte, r goahead.Record, between []goahead.Record, next goahead.State, files map[string]string) error {
 	// A hold that the go-ahead before this one ended goes first: a later one can have the files again that the
 	// person left.
 	if err := f.endHold(ctx); err != nil {
@@ -770,7 +784,7 @@ func (f *Follower) obey(ctx context.Context, rec, sig []byte, r goahead.Record, 
 	if err := f.Repo.KeepFetched(ctx, c); err != nil {
 		return err
 	}
-	if err := unitmoves.MarkFor(f.Dir.state(), r); err != nil {
+	if err := unitmoves.MarkFor(f.Dir.state(), f.box(), append(between, r)...); err != nil {
 		return err
 	}
 	if err := f.Dir.save(&s); err != nil {
@@ -819,9 +833,22 @@ func (f *Follower) Export(ctx context.Context, commit, dst string) error {
 	return sameFiles(dst, commit, h)
 }
 
-// apply brings the units to what is obeyed, once for each go-ahead and once at a start.
+// apply brings the units to what is obeyed.
 func (f *Follower) apply(ctx context.Context) {
-	if f.applied || !f.st.obeys() || f.hold != free || ctx.Err() != nil {
+	if !f.st.obeys() || f.hold != free || ctx.Err() != nil {
+		return
+	}
+	f.release(ctx)
+	first := !f.began
+	f.bring(ctx)
+	if first { // nothing was released before that
+		f.release(ctx)
+	}
+}
+
+// bring is that for the units that stay or come, once for each go-ahead and once at a start.
+func (f *Follower) bring(ctx context.Context) {
+	if f.applied || ctx.Err() != nil {
 		return
 	}
 	defer f.showWay(ctx)
@@ -836,12 +863,12 @@ func (f *Follower) apply(ctx context.Context) {
 		}
 	}
 	c, h, _ := target(f.st.rec, f.id.instance)
-	req := contract.ApplyRequest{Commit: c}
+	req := contract.ApplyRequest{Commit: c, Leave: f.stuck()}
 	if !f.began {
 		// Nothing runs under this serve yet. A version that can't be read must not end the
 		// controllers that an earlier one left: they are better than none.
 		if err := f.version(ctx, c, h, func(string, *system.System) error { return nil }); err != nil {
-			f.trouble(fmt.Errorf("the saved version %s can't be read, so no unit is started: %w", c, err))
+			f.trouble(f.noStart(fmt.Errorf("the saved version %s can't be read, so no unit is started: %w", c, err)))
 			return
 		}
 		if f.way.Held == nil {
@@ -875,7 +902,10 @@ func (f *Follower) apply(ctx context.Context) {
 		return // the next start does it again
 	}
 	if err != nil {
-		f.trouble(fmt.Errorf("applying %s: %w", c, err))
+		if err = fmt.Errorf("applying %s: %w", c, err); !f.began {
+			err = f.noStart(err)
+		}
+		f.trouble(err)
 		return
 	}
 	f.began, f.applied, f.last = true, true, c

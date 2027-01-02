@@ -33,6 +33,8 @@ type ApplyRequest struct {
 	// brought to in the place of Commit. Every other unit stays as it is, whatever Commit says of it, and isn't
 	// in the result. What a unit gets is compared with what it runs, so Prev, Changed and Stay don't count.
 	To map[string]string
+	// Leave says of a unit that runs, and that Commit doesn't have here, why it isn't stopped.
+	Leave map[string]string
 }
 
 // NotTried is what the outcome of a unit says that is in Stay.
@@ -363,10 +365,18 @@ type TwinSpec struct {
 	Commit    string
 	ExportDir string
 	Units     []string
+	// Values are what a person set, by unit: they go into the twin's own copy of the unit's files before it starts.
+	Values map[string][]TwinValue
+	// Run names this start, for a Set that is meant for it and no later one.
+	Run uint64
 	// Ended, when not nil, is called once for each unit whose naut ends by itself
 	// after the unit has started, with what the card says of it. Never for a twin
 	// that Reef ends. It can be called before Start has returned.
 	Ended func(unit string, note TwinNote)
+	// Gone, when not nil, is called at most twice when the twin ends though nobody stopped it: why has the reason for the
+	// card, and no Text when each unit ended by itself, of which Ended has told by then. Start can have begun another one
+	// by then, or not have returned yet.
+	Gone func(why TwinNote)
 }
 
 // KeptValues is a run that ended with its saved values not copied: File holds what it
@@ -436,6 +446,18 @@ const (
 	NotCopiedDamaged = "damaged"
 )
 
+// Why an instance can't say that it has let go of a unit which it was told to (serve.NautHost.Claim). More can come: a reader
+// takes one that it doesn't know as another no.
+const (
+	NoClaimRuns     = "runs"      // it runs here, or a start of it is under way
+	NoClaimNoCopy   = "no-copy"   // its last saved values can't be copied
+	NoClaimHeld     = "held"      // something has the lock of its runs, here or from another state folder
+	NoClaimStranger = "stranger"  // a controller of it runs that this Reef didn't start
+	NoClaimCantLook = "cant-look" // one may run that this Reef can't see
+	NoClaimNoLock   = "no-lock"   // the lock that the runs of every state folder share can't be had here
+	NoClaimNoMemory = "no-memory" // this state folder didn't have the unit when it was told
+)
+
 // TwinLink is where the card links to one twin unit.
 type TwinLink struct {
 	Unit string `json:"unit"`
@@ -443,7 +465,40 @@ type TwinLink struct {
 	// Notes say what this twin does differently from the unit on the plant, or
 	// why there is none.
 	Notes []TwinNote `json:"notes,omitempty"`
+	// Ran is what naut said of the unit's setpoints once it had started.
+	Ran TwinRan `json:"-"`
 }
+
+// TwinValue is one value for a unit of a twin.
+type TwinValue struct {
+	ID    string // unitvalue.Value's
+	Value string // as it is written in the unit's files
+	// Tag is the setpoint whose init this is, and Type its type (unitvalue.Type). "": it isn't one, so a running twin
+	// can't take it.
+	Tag, Type string
+}
+
+// TwinSet asks for other values in a unit of the twin that runs now.
+type TwinSet struct {
+	RequestID, Commit, Unit string
+	Run                     uint64      // TwinSpec.Run of the twin that it is for
+	Values                  []TwinValue // each with a Tag
+}
+
+// TwinRan is what a unit's twin runs with.
+type TwinRan struct {
+	// Values are what naut says that its setpoints have: "<tag>/init", "/min" and "/max". One that isn't here
+	// wasn't said, so nobody knows. Untrusted text, each short.
+	Values map[string]string
+	// Left says why the twin was started without one of TwinSpec.Values, by its ID.
+	Left map[string]string
+}
+
+// ErrNoTwin is Twins.Set's error when that start of the twin is there no more, or never had the unit.
+var ErrNoTwin = errors.New("no twin of this change runs the unit")
+
+// ErrUnitEnded is Twins.Set's error for a unit whose naut ended by itself, in a twin that is there still.
+var ErrUnitEnded = errors.New("the unit's twin has ended")
 
 // TwinNote is one thing the card says of a twin. Text is Reef's own words.
 // Naut is what naut said, which quotes the change: untrusted text, shown apart
@@ -455,7 +510,17 @@ type TwinNote struct {
 
 // TwinRefused is Twins.Start's error for a unit whose twin must not run. Why
 // and Naut are for the card, as TwinNote's Text and Naut.
-type TwinRefused struct{ Unit, Why, Naut string }
+type TwinRefused struct {
+	Unit, Why, Naut string
+	// Wait says what such a twin can wait for: one of the Wait values below, "" when it is no matter of time.
+	Wait string
+}
+
+// The values of TwinRefused.Wait.
+const (
+	WaitPlace  = "place"  // as many requests have a twin as can have one
+	WaitMemory = "memory" // the machine has too little left
+)
 
 func (e *TwinRefused) Error() string {
 	if e.Naut == "" {
@@ -468,6 +533,12 @@ func (e *TwinRefused) Error() string {
 // the twin sandbox (sandbox.Twin). Start replaces any twin the request
 // already has. The 30-minute idle stop is the implementation's.
 type Twins interface {
+	// Place says why Start would have no place for spec now, as a *TwinRefused with its Wait. nil: it has one.
+	Place(spec TwinSpec) error
 	Start(ctx context.Context, spec TwinSpec) ([]TwinLink, error)
+	// Set gives the request's running twin other values: all of them or, with an error, none as far as is known.
+	// It never reaches anything but that twin. Another error than ErrNoTwin is for a twin that runs and doesn't
+	// take them so: a new start brings them. It is safe while Start and Stop run.
+	Set(ctx context.Context, set TwinSet) (TwinRan, error)
 	Stop(requestID string) error
 }
