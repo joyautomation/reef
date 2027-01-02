@@ -578,6 +578,42 @@ func Protected(p string) bool {
 	return false
 }
 
+// SiteFile says whether p is a file of the site design that a request can change, by exactly its name.
+func SiteFile(p string) bool {
+	return p == "site.yaml" || p == "tests.yaml" || strings.HasPrefix(p, "site/")
+}
+
+// RestartName is the name by which a changed path counts for what restarts (reconcile.Touches). A file of the site
+// design restarts nothing by its name alone, so what has that name and is no plain file gets another one.
+func RestartName(p string, notPlain bool) string {
+	if notPlain && (SiteFile(p) || p == "approvers.yaml") {
+		return "not a plain file: " + p
+	}
+	return p
+}
+
+// TouchesSite says whether a change can break the site design: it changes the design, or what the design speaks of.
+func TouchesSite(changed, added, removed []string) bool {
+	return len(added)+len(removed) > 0 || slices.ContainsFunc(changed, func(p string) bool {
+		root, rest, below := strings.Cut(p, "/")
+		switch root {
+		case "site.yaml", "tests.yaml", "site", "system.yaml":
+			return true
+		}
+		return root == "units" && below && strings.HasSuffix(rest, "/plant.yaml") && strings.Count(rest, "/") == 1
+	})
+}
+
+// WhyApprovers is why ingest refuses each change of approvers.yaml, for the card too.
+const WhyApprovers = "approvers.yaml is the design's list of who may approve it, so a request can't change it"
+
+// Approvers says whether p is the design's approvers.yaml, or in a folder in its place. It goes by
+// what a Mac or Windows disk takes for that name: in any case, and with dots or spaces at its end.
+func Approvers(p string) bool {
+	first, _, _ := strings.Cut(path.Clean(p), "/")
+	return strings.EqualFold(strings.TrimRight(first, ". "), "approvers.yaml")
+}
+
 // DiffCut ends a file's diff text that was cut at the size limit. The
 // workspace appends it; Unshown looks for it.
 const DiffCut = "\n… (diff cut)\n"
@@ -643,6 +679,17 @@ func Collided(cs []CaseCollision) *store.Flag {
 	return &store.Flag{Kind: store.FlagCaseCollision, Severity: store.Red, Detail: detail, Paths: names}
 }
 
+// What the protected-path flag says of a path that ingest refused. ofRefusal knows it by these.
+const (
+	refusedProtected = "a protected path was refused: the change keeps main's version"
+	refusedApprovers = WhyApprovers + ": what the agent did to it was refused, and main's version stays"
+)
+
+// ofRefusal says whether f is about a protected path that ingest refused, and not about one that the change has.
+func ofRefusal(f store.Flag) bool {
+	return f.Kind == store.FlagProtected && (f.Detail == refusedProtected || f.Detail == refusedApprovers)
+}
+
 // Flags computes the card's flags from the change since the request's base
 // and from the round. Nothing here comes from the agent's word.
 func Flags(r store.Request, changed []string, ing Ingested, round store.Round, keys []KeyChange) []store.Flag {
@@ -690,7 +737,16 @@ func Flags(r store.Request, changed []string, ing Ingested, round store.Round, k
 			}
 		}
 		if len(protRefused) > 0 {
-			add(store.FlagProtected, store.Red, "a protected path was refused: the change keeps main's version", protRefused[:min(len(protRefused), runnerapi.RefusedShown)])
+			add(store.FlagProtected, store.Red, refusedProtected, protRefused[:min(len(protRefused), runnerapi.RefusedShown)])
+		}
+		var signers []string
+		for _, x := range ing.Refused {
+			if Approvers(x.Path) && !slices.Contains(signers, x.Path) {
+				signers = append(signers, x.Path)
+			}
+		}
+		if len(signers) > 0 {
+			add(store.FlagProtected, store.Red, refusedApprovers, signers[:min(len(signers), runnerapi.RefusedShown)])
 		}
 	}
 	// Known tool output (node_modules, retain.json, ...) is skipped
@@ -708,7 +764,7 @@ func Flags(r store.Request, changed []string, ing Ingested, round store.Round, k
 		if strings.Contains(low, "interlock") || strings.Contains(low, "alarm") {
 			interlock = append(interlock, p)
 		}
-		if Protected(p) {
+		if Protected(p) || Approvers(p) {
 			prot = append(prot, p)
 		}
 		if p == "system.yaml" {

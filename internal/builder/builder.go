@@ -72,6 +72,9 @@ type Builder struct {
 	// TooOld are the instances, of names and of those that follow this builder now, that aren't
 	// known to read this version of system.yaml (report.Book). Nil: it is known of none.
 	TooOld func(ctx context.Context, version int, names []string) ([]string, error)
+	// NoDesign are those of names that aren't known to restart nothing for a change of the site design: old by what
+	// they reported, and silent when nothing says it (report.Book). Nil: it is known of none.
+	NoDesign func(names []string) (old, silent []string)
 	// Runs is what each unit runs, of those that commit wants or that run now: its commit,
 	// or "" (reconcile.Reconciler.Runs). Nil: nobody knows.
 	Runs func(commit string) (map[string]string, error)
@@ -1278,10 +1281,22 @@ func (b *Builder) toGating(ctx context.Context, id string, ing Ingested, round f
 		if err != nil {
 			return err
 		}
+		older, err := b.olderReef(ctx, x.Base, ing.Commit, changed)
+		if err != nil {
+			return err
+		}
+		if older != nil {
+			removed = append(removed, *older)
+		}
 		if l.Kind != store.RoundRevert { // Reef made that one
 			if l.Moves, err = b.movesIn(ctx, x.Base, ing.Commit, changed); err != nil {
 				return err
 			}
+			claims, err := b.claimFlags(ctx, x.Base, ing.Commit, changed)
+			if err != nil {
+				return err
+			}
+			removed = append(removed, claims...)
 		}
 		x.Flags = append(removed, withTopology(Flags(*x, changed, ing, *l, keys), topo)...)
 		if f := TestsChanged(diffs); f != nil {
@@ -1565,8 +1580,8 @@ func (b *Builder) gateFix(ctx context.Context, r store.Request, steps []store.Ga
 // latest round that isn't a gate-fix round, and the gate-fix rounds after it.
 // addFlag adds f unless a flag of its kind is there already.
 // rebaseFlags are a rebase round's flags: those computed from the rebased
-// change, the ones that came from the run (refused, skipped, timed out,
-// over budget), and rebase-moved if the change is not what the reviewer
+// change, the ones that came from the run (refused, also of a protected path,
+// skipped, timed out, over budget), and rebase-moved if the change is not what the reviewer
 // saw: a path they didn't see, or a flag that changed.
 func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys []KeyChange, needs *store.Flag, clashes []CaseCollision, topology string, removed []store.Flag, round store.Round, seen []string) []store.Flag {
 	fresh := append(slices.Clone(removed), withTopology(Flags(x, changed, Ingested{}, round, keys), topology)...)
@@ -1585,13 +1600,20 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 	if f := Collided(clashes); f != nil {
 		fresh = append(fresh, *f)
 	}
+	// What ingest refused isn't in the change, so nothing above finds it again. It is as the reviewer saw it.
+	for _, f := range x.Flags {
+		if ofRefusal(f) {
+			fresh = append(fresh, f)
+		}
+	}
 	sig := func(fl []store.Flag) string {
 		var parts []string
 		for _, f := range fl {
 			switch f.Kind {
 			case store.FlagRefusedChange, store.FlagSkipped, store.FlagTimedOut, store.FlagOverBudget,
 				store.FlagGateFailed, store.FlagRebaseMoved, store.FlagScreensUnseen, store.FlagNoChange, store.FlagLinksCut, store.FlagLinksBroken, store.FlagLinksOff,
-				store.FlagCIFailed, store.FlagRemoteRefused, store.FlagRemoteDiverged, store.FlagRemoteStopped, store.FlagUnchecked:
+				store.FlagCIFailed, store.FlagRemoteRefused, store.FlagRemoteDiverged, store.FlagRemoteStopped, store.FlagUnchecked,
+				store.FlagOlderReef:
 				continue
 			}
 			ps := append([]string{}, f.Paths...)
@@ -1609,6 +1631,9 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 			if f.Kind == store.FlagKeepsValues {
 				part += ":" + f.Detail // which tags
 			}
+			if f.Kind.OfTheDesign() {
+				part += ":" + f.Detail // which values
+			}
 			if f.Kind == store.FlagCaseCollision {
 				part += ":" + f.Detail // what it deletes, and how many names aren't in Paths
 			}
@@ -1618,6 +1643,10 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 		return strings.Join(parts, ";")
 	}
 	moved := sig(x.Flags) != sig(fresh)
+	// Other instances than the reviewer saw. That all of them have the newer Reef now takes nobody's approval back.
+	if older := olderOf(fresh); older != "" && older != olderOf(x.Flags) {
+		moved = true
+	}
 	// A moved verdict nobody has looked at yet stays: if main moved again
 	// before the send-back, the newer rebase compares against a round no
 	// one approved. It clears only when the decision names the round being
@@ -1916,6 +1945,13 @@ func (b *Builder) approved(ctx context.Context, r store.Request) error {
 		if err != nil {
 			return err
 		}
+		older, err := b.olderReef(ctx, head, rp.Commit, changed)
+		if err != nil {
+			return err
+		}
+		if older != nil {
+			removed = append(removed, *older)
+		}
 		seen, err := b.changedSince(ctx, r.Base, r.Latest().Commit)
 		if err != nil {
 			return err
@@ -1925,6 +1961,11 @@ func (b *Builder) approved(ctx context.Context, r store.Request) error {
 			if moves, err = b.movesIn(ctx, head, rp.Commit, changed); err != nil {
 				return err
 			}
+			claims, err := b.claimFlags(ctx, head, rp.Commit, changed)
+			if err != nil {
+				return err
+			}
+			removed = append(removed, claims...)
 		}
 		// The card listed values that also depend on files which the change doesn't touch.
 		stands, err := b.standsMoved(ctx, r.Base, r.Latest().Commit, head, rp.Commit, diffs)
@@ -2203,8 +2244,15 @@ func (b *Builder) runGate(ctx context.Context, r, was store.Request) (_ gateRun,
 	if linked == nil {
 		before = ""
 	}
+	siteBase, err := b.siteBefore(ctx, r, dir, filepath.Join(b.State, "export", r.ID, "site"), diffs)
+	if err != nil {
+		return gateRun{}, err
+	}
+	if siteBase != "" {
+		defer os.RemoveAll(siteBase)
+	}
 	g := gateRun{twin: contract.TwinSpec{RequestID: r.ID, Commit: l.Commit, ExportDir: dir, Units: units}}
-	g.steps, err = b.runWatched(ctx, was, GateSpec{RequestID: r.ID, Round: l.N, Dir: dir, Units: units, Changed: changed, Added: AddedUnits(diffs), Removed: RemovedUnits(diffs), Unkept: unkept, Links: linked, Base: before,
+	g.steps, err = b.runWatched(ctx, was, GateSpec{RequestID: r.ID, Round: l.N, Dir: dir, Units: units, Changed: changed, Added: AddedUnits(diffs), Removed: RemovedUnits(diffs), Unkept: unkept, Links: linked, Base: before, SiteBase: siteBase,
 		Revert: r.RevertOf != ""}) // only /revert sets that, and a rebase of the request keeps it
 	if err != nil {
 		// The gate couldn't run: a fault, not a verdict. It is a step
@@ -2225,6 +2273,26 @@ func (b *Builder) runGate(ctx context.Context, r, was store.Request) (_ gateRun,
 		}
 	}
 	return g, nil
+}
+
+// siteBefore exports the repo before the change to tmp for the gate's SiteBase, and gives tmp. dir is the change's own
+// export. "" when the gate has no use for it.
+func (b *Builder) siteBefore(ctx context.Context, r store.Request, dir, tmp string, diffs []api.FileDiff) (string, error) {
+	changed := pathsOf(diffs)
+	if r.RevertOf != "" || slices.ContainsFunc(changed, SiteFile) || !TouchesSite(changed, AddedUnits(diffs), RemovedUnits(diffs)) {
+		return "", nil
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "site.yaml")); err != nil {
+		return "", nil
+	}
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		return "", err
+	}
+	if err := b.WS.Export(ctx, r.Base, tmp); err != nil {
+		os.RemoveAll(tmp)
+		return "", err
+	}
+	return tmp, nil
 }
 
 // unkeptBefore is system.Unkept of base, which it exports to tmp for that. When nothing is
@@ -2525,7 +2593,7 @@ func (b *Builder) bring(ctx context.Context, r store.Request) (contract.ApplyRes
 	}
 	paths := make([]string, len(d))
 	for i, f := range d {
-		paths[i] = f.Path
+		paths[i] = RestartName(f.Path, f.NotPlain)
 	}
 	if keepsChoice(r) {
 		b.UsePutBack(r.ID, r.Merge, r.Decision.At)

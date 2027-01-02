@@ -42,7 +42,7 @@ func (r *Repo) Diff(ctx context.Context, from, to string) ([]api.FileDiff, error
 		if err != nil {
 			return nil, err
 		}
-		fd := api.FileDiff{Path: c.path, Change: c.change}
+		fd := api.FileDiff{Path: c.path, Change: c.change, NotPlain: c.notPlain}
 		if bytes.Contains(patch, []byte("\nBinary files ")) || bytes.Contains(patch, []byte("\nGIT binary patch")) {
 			fd.Binary = true
 		} else {
@@ -71,14 +71,15 @@ func (r *Repo) Changes(ctx context.Context, from, to string) (map[string][]strin
 	}
 	paths := make([]string, len(cs))
 	for i, c := range cs {
-		paths[i] = c.path
+		paths[i] = builder.RestartName(c.path, c.notPlain)
 	}
 	return builder.ChangedByUnit(paths), nil
 }
 
 type changedPath struct {
-	path   string
-	change api.Change
+	path     string
+	change   api.Change
+	notPlain bool // a link or another repo, before or after
 }
 
 // changedPaths lists the paths changed between two commits, with no
@@ -102,7 +103,8 @@ func (r *Repo) changedPaths(ctx context.Context, from, to string) ([]changedPath
 		case "D":
 			c = api.Deleted
 		}
-		out = append(out, changedPath{path: string(recs[i+1]), change: c})
+		plain := func(mode string) bool { return mode == modeFile || mode == modeExec || strings.Trim(mode, "0") == "" }
+		out = append(out, changedPath{path: string(recs[i+1]), change: c, notPlain: !plain(strings.TrimPrefix(meta[0], ":")) || !plain(meta[1])})
 	}
 	return out, nil
 }

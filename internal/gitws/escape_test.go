@@ -298,6 +298,74 @@ func TestEscapeProtectedPaths(t *testing.T) {
 	}
 }
 
+// An agent's request never changes approvers.yaml, however it goes about it. What else it did is taken.
+func TestEscapeApprovers(t *testing.T) {
+	const list = "approvers: []\n"
+	for name, c := range map[string]struct {
+		onMain bool
+		do     func(dir string)
+		paths  []string
+	}{
+		"changed":         {true, func(d string) { write(t, d, "approvers.yaml", "approvers: [me]\n") }, []string{"approvers.yaml"}},
+		"deleted":         {true, func(d string) { os.Remove(filepath.Join(d, "approvers.yaml")) }, []string{"approvers.yaml"}},
+		"renamed":         {true, func(d string) { os.Rename(filepath.Join(d, "approvers.yaml"), filepath.Join(d, "x.yaml")) }, []string{"approvers.yaml"}},
+		"made executable": {true, func(d string) { os.Chmod(filepath.Join(d, "approvers.yaml"), 0o755) }, []string{"approvers.yaml"}},
+		"a folder in its place": {true, func(d string) {
+			os.Remove(filepath.Join(d, "approvers.yaml"))
+			write(t, d, "approvers.yaml/x", "x")
+		}, []string{"approvers.yaml", "approvers.yaml/x"}},
+		"renamed onto it": {true, func(d string) { os.Rename(filepath.Join(d, "other.yaml"), filepath.Join(d, "approvers.yaml")) }, []string{"approvers.yaml"}},
+		"added":           {false, func(d string) { write(t, d, "approvers.yaml", list) }, []string{"approvers.yaml"}},
+		"a folder added":  {false, func(d string) { write(t, d, "approvers.yaml/deep/x", "x") }, []string{"approvers.yaml/deep/x"}},
+		"in other case":   {false, func(d string) { write(t, d, "Approvers.YAML", list) }, []string{"Approvers.YAML"}},
+		"with a dot":      {false, func(d string) { write(t, d, "approvers.yaml.", list) }, []string{"approvers.yaml."}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := map[string]string{"system.yaml": "version: 1\n", "other.yaml": "approvers: [me]\n", "units/x/main.st": "x\n"}
+			if c.onMain {
+				files["approvers.yaml"] = list
+			}
+			r, main := newRepo(t, files)
+			dir := export(t, r, main)
+			c.do(dir)
+			write(t, dir, "units/x/main.st", "y\n")
+			ing, err := r.Ingest(ctx, id1, main, dir, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ref := refusedPaths(ing)
+			for _, p := range c.paths {
+				if ref[p] != builder.WhyApprovers {
+					t.Errorf("%s: refused for %q", p, ref[p])
+				}
+			}
+			got := treeFiles(t, r, ing.Commit)
+			if got["units/x/main.st"] != "y\n" || c.onMain && got["approvers.yaml"] != list {
+				t.Errorf("tree %v", got)
+			}
+			for p := range got {
+				if builder.Approvers(p) && !(c.onMain && p == "approvers.yaml") {
+					t.Errorf("%s is in the tree", p)
+				}
+			}
+			if ents, err := r.lsTree(ctx, ing.Commit); err != nil || c.onMain && ents["approvers.yaml"].mode != "100644" {
+				t.Errorf("%v %+v", err, ents["approvers.yaml"])
+			}
+		})
+	}
+}
+
+// A file of that name in a unit's folder is the unit's.
+func TestApproversOfAUnitIsAPlainFile(t *testing.T) {
+	r, main := newRepo(t, map[string]string{"system.yaml": "version: 1\n"})
+	dir := export(t, r, main)
+	write(t, dir, "units/x/approvers.yaml", "x\n")
+	ing, err := r.Ingest(ctx, id1, main, dir, nil)
+	if err != nil || len(ing.Refused) != 0 || strings.Join(ing.Changed, ",") != "units/x/approvers.yaml" {
+		t.Errorf("%v %+v", err, ing)
+	}
+}
+
 func TestHasCommit(t *testing.T) {
 	r, main := newRepo(t, map[string]string{"system.yaml": "version: 1\n"})
 	if !r.HasCommit(ctx, main) {

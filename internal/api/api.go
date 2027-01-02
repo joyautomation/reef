@@ -505,6 +505,8 @@ type FileDiff struct {
 	// Diagram is true for an .ld, .fbd or .sfc file: its models are one
 	// GET /requests/{id}/diagram?path= away, read when the card shows the file.
 	Diagram bool `json:"diagram,omitempty"`
+	// NotPlain: it is or was a link or another repo, and no file. For Reef itself.
+	NotPlain bool `json:"-"`
 }
 
 // NotDrawnUnit is a unit of a diagram file that has no body of the file's

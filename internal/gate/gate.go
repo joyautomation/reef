@@ -336,6 +336,16 @@ func (g *Gate) run(ctx context.Context, spec builder.GateSpec, pinned bool) ([]s
 				cs.OK, cs.Finished = false, true
 			}
 		}
+		site, err := g.siteStep(ctx, spec)
+		if err != nil {
+			return nil, err
+		}
+		if len(site) > 0 {
+			cs.Diagnostics = append(cs.Diagnostics, site...)
+			if site[0].Severity == store.SevError {
+				cs.OK, cs.Finished = false, true
+			}
+		}
 		if !spec.Revert && hasID([]store.GateStep{cs}, system.IDSchema) { // reef check ends there
 			cs.Diagnostics = append(cs.Diagnostics, store.Diagnostic{Severity: store.SevInfo, ID: skippedID,
 				Message: "reef check couldn't read system.yaml, so it didn't look at any unit: its rules for units were NOT checked"})
@@ -343,8 +353,12 @@ func (g *Gate) run(ctx context.Context, spec builder.GateSpec, pinned bool) ([]s
 		steps = append(steps, cs)
 	}
 	var unchecked []string
+	site := hasSite(spec.Dir)
 	for _, p := range spec.Changed {
 		if c := path.Clean(p); c == "system.yaml" || c == system.LabelsFile {
+			continue
+		}
+		if covered(spec, site, p) {
 			continue
 		}
 		u := builder.UnitOf(p)
@@ -368,7 +382,7 @@ func (g *Gate) run(ctx context.Context, spec builder.GateSpec, pinned bool) ([]s
 		for i := range shown {
 			shown[i] = clip(shown[i], 200)
 		}
-		msg := "changes that neither naut check nor reef check covers (outside units/ and the system file, or in a unit that is gone but still assigned): " + strings.Join(shown, ", ")
+		msg := "changes that neither naut check nor reef check covers (outside units/, the system file and the site design, or in a unit that is gone but still assigned): " + strings.Join(shown, ", ")
 		if len(unchecked) > len(shown) {
 			msg += fmt.Sprintf(" and %d more", len(unchecked)-len(shown))
 		}

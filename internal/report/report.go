@@ -48,6 +48,10 @@ const (
 	//	3: as 2, and the one that a unit leaves stops it by the order alone, with a copy of what it saved last, and says in its
 	//	   reports whether it has let go (Report.Leaves).
 	KnowsMoves = 3
+
+	// KnowsDesign is what this Reef knows of the site design in a system repo, for Report.Design.
+	//	1: a change of the design's files alone restarts no unit.
+	KnowsDesign = 1
 )
 
 // The values of Report.State.
@@ -72,6 +76,8 @@ type Report struct {
 	Naut string    `json:"naut,omitempty"`
 	// Reads is the newest version of system.yaml that it can read. Absent: 1.
 	Reads int `json:"reads,omitempty"`
+	// Design is its KnowsDesign. Absent: a change of the design restarts all its units.
+	Design int `json:"design,omitempty"`
 	// Moves is its KnowsMoves. Absent: it obeys no go-ahead that has a move.
 	Moves int    `json:"moves,omitempty"`
 	Obeys Obeys  `json:"obeys"`
@@ -183,6 +189,8 @@ func (p Report) check() error {
 		return bad("state")
 	case p.Reads < 0 || p.Reads > 1<<20:
 		return bad("reads")
+	case p.Design < 0 || p.Design > 1<<20:
+		return bad("design")
 	case p.Moves < 0 || p.Moves > 1<<20:
 		return bad("moves")
 	case len(p.Units) > maxUnits:

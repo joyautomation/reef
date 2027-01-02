@@ -203,20 +203,35 @@ func OnlyPrograms(changed []string) bool {
 
 // rootSafe reports whether every changed file outside the unit dirs (key "")
 // is one a running controller can't read. It is an allowlist: system.yaml,
-// runner-labels.yaml (Reef's own), AGENTS.md, .gitignore and *.md. In phase 1 naut reads nothing outside its
+// runner-labels.yaml (Reef's own), AGENTS.md, .gitignore, *.md, and the site
+// design (ofDesign). In phase 1 naut reads nothing outside its
 // own unit dir, which is why relabeling a unit on such a change is safe; any
 // other root file (shared/limits.yaml, say) may be read by a later naut, so
 // the unit restarts instead.
+//
+// Only names are known here. A link that has the name of a design file comes with
+// another one (builder.RestartName).
 func rootSafe(changed []string) bool {
 	for _, p := range changed {
 		switch {
 		case p == "system.yaml", p == system.LabelsFile, p == "AGENTS.md", p == ".gitignore":
 		case !strings.Contains(p, "/") && strings.HasSuffix(p, ".md"):
+		case ofDesign(p):
 		default:
 			return false
 		}
 	}
 	return true
+}
+
+// ofDesign says whether p is a file of the site design, by exactly these names: a file named
+// site, or one in a folder named site.yaml, is none.
+func ofDesign(p string) bool {
+	switch p {
+	case "site.yaml", "tests.yaml", "approvers.yaml":
+		return true
+	}
+	return strings.HasPrefix(p, "site/") && p != "site/" && path.Clean(p) == p
 }
 
 // TouchesRuntime says whether a change of these files of a unit restarts it.

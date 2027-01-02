@@ -214,7 +214,7 @@ func (b *building) join(inst *instance.Instance, twins *twin.Manager) error {
 	var instances *front.Instances
 	b.book, instances = newBook(b.o.Remote, b.deps.Repo, b.o.State, b.tokens.Logf)
 	if b.book != nil {
-		b.svc.Changes, b.svc.Builder.TooOld, b.svc.UnitsOf = b.book.Changes, b.book.TooOld, b.book.UnitsOf
+		b.svc.Changes, b.svc.Builder.TooOld, b.svc.Builder.NoDesign, b.svc.UnitsOf = b.book.Changes, b.book.TooOld, b.book.NoDesign, b.book.UnitsOf
 		followed(b.svc.Builder, b.o.Remote, b.book, inst.Status)
 		b.svc.Builder.RolloutTimes = b.o.Rollout
 		instances.Requests, instances.Front = b.svc, elsewhere(b.o.Origin)
