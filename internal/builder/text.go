@@ -592,6 +592,18 @@ func RestartName(p string, notPlain bool) string {
 	return p
 }
 
+// TouchesSite says whether a change can break the site design: it changes the design, or what the design speaks of.
+func TouchesSite(changed, added, removed []string) bool {
+	return len(added)+len(removed) > 0 || slices.ContainsFunc(changed, func(p string) bool {
+		root, rest, below := strings.Cut(p, "/")
+		switch root {
+		case "site.yaml", "tests.yaml", "site", "system.yaml":
+			return true
+		}
+		return root == "units" && below && strings.HasSuffix(rest, "/plant.yaml") && strings.Count(rest, "/") == 1
+	})
+}
+
 // WhyApprovers is why ingest refuses each change of approvers.yaml, for the card too.
 const WhyApprovers = "approvers.yaml is the design's list of who may approve it, so a request can't change it"
 

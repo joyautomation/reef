@@ -1993,8 +1993,15 @@ func (b *Builder) runGate(ctx context.Context, r, was store.Request) (_ gateRun,
 	if linked == nil {
 		before = ""
 	}
+	siteBase, err := b.siteBefore(ctx, r, dir, filepath.Join(b.State, "export", r.ID, "site"), diffs)
+	if err != nil {
+		return gateRun{}, err
+	}
+	if siteBase != "" {
+		defer os.RemoveAll(siteBase)
+	}
 	g := gateRun{twin: contract.TwinSpec{RequestID: r.ID, Commit: l.Commit, ExportDir: dir, Units: units}}
-	g.steps, err = b.runWatched(ctx, was, GateSpec{RequestID: r.ID, Round: l.N, Dir: dir, Units: units, Changed: changed, Added: AddedUnits(diffs), Removed: RemovedUnits(diffs), Unkept: unkept, Links: linked, Base: before,
+	g.steps, err = b.runWatched(ctx, was, GateSpec{RequestID: r.ID, Round: l.N, Dir: dir, Units: units, Changed: changed, Added: AddedUnits(diffs), Removed: RemovedUnits(diffs), Unkept: unkept, Links: linked, Base: before, SiteBase: siteBase,
 		Revert: r.RevertOf != ""}) // only /revert sets that, and a rebase of the request keeps it
 	if err != nil {
 		// The gate couldn't run: a fault, not a verdict. It is a step
@@ -2015,6 +2022,26 @@ func (b *Builder) runGate(ctx context.Context, r, was store.Request) (_ gateRun,
 		}
 	}
 	return g, nil
+}
+
+// siteBefore exports the repo before the change to tmp for the gate's SiteBase, and gives tmp. dir is the change's own
+// export. "" when the gate has no use for it.
+func (b *Builder) siteBefore(ctx context.Context, r store.Request, dir, tmp string, diffs []api.FileDiff) (string, error) {
+	changed := pathsOf(diffs)
+	if r.RevertOf != "" || slices.ContainsFunc(changed, SiteFile) || !TouchesSite(changed, AddedUnits(diffs), RemovedUnits(diffs)) {
+		return "", nil
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "site.yaml")); err != nil {
+		return "", nil
+	}
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		return "", err
+	}
+	if err := b.WS.Export(ctx, r.Base, tmp); err != nil {
+		os.RemoveAll(tmp)
+		return "", err
+	}
+	return tmp, nil
 }
 
 // unkeptBefore is system.Unkept of base, which it exports to tmp for that. When nothing is

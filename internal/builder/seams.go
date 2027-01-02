@@ -190,6 +190,9 @@ type GateSpec struct {
 	// export of that repo. Nil and "": not known, or neither repo has a link.
 	Links *system.LinksBefore
 	Base  string
+	// SiteBase is an export of the repo before the change, when the change can break the site design
+	// without touching it. "": it can't, or it is a revert, which the design doesn't stop.
+	SiteBase string
 	// Revert: a person asked to take a change out. Its units are checked
 	// as always, but their screens aren't opened: that could take long.
 	Revert bool

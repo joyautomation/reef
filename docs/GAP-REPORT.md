@@ -137,6 +137,7 @@ folder holds has no limit, nor has what `git` reads in the design's `.git`.
 | what a template makes | 4 MiB, and 16 KiB in one `print`, `printf`, `html` or the like |
 | the time that `git` gets for all units together | 30 seconds; a unit without an answer by then has no design tree |
 | what a template does | 1,000,000 steps, so templates and ranges within each other end |
+| the folder `site/`, in Reef's gate only | 2,000 files and folders, 10 deep, and 64 MiB together |
 | what the VLAN lists of one config expand to | 262,016 lines (4094 VLANs, 64 times); a list past it is not expanded and never counts as membership |
 
 ### Captures folder
@@ -253,6 +254,24 @@ this text says `cuttle/system.yaml` and `cuttle/units/`, a `reef: 1` design has 
 names, are nothing that a unit runs on. Changed together with a unit's files, they restart that unit and no other. An instance goes by its
 own version of Reef here: one from before this rule restarts all its units for such a change. So **update Reef on every instance
 before the first change of a design**. The approval and the signed go-ahead are the same as for any other change.
+
+### A change of the design in a system repo
+
+Reef's gate loads the design in the tree of the change, with this loader, when the change touches `site.yaml`, `tests.yaml`, `site/`,
+`system.yaml` or a unit's `plant.yaml`, or adds or removes a unit. A repo without `site.yaml` has no design, and then a change of the
+other files of one fails, since nothing checks them.
+
+- **A design that doesn't load fails the check,** with the loader's words, the file and the line. That a unit's `on` differs from
+  `system.yaml`, or a piece of equipment from the unit's `plant.yaml`, is no such problem and stops nothing. Nothing compares these yet.
+- **An `argonaut: 1` design fails it too.** A system repo's design is a `reef: 1` one. One that is there already blocks only a change
+  that touches it.
+- **A revert is never stopped by the design,** whatever it leaves, nor is a change that takes units or instances out of `system.yaml`, adds none and leaves the design's files alone. The card has the problems as warnings.
+  The same goes for a change that doesn't touch a design which didn't load before either.
+- The loader runs in the gate's sandbox, with its time and memory, and reads no more of `site/` than the table under
+  [Limits](#limits) says. It follows no link. A design that it can't finish fails the check.
+
+**An agent's request never changes `approvers.yaml`,** the design's list of who may approve a change of it. Reef doesn't read the list yet: whose
+approval and signature counts is as before. A change, a deletion, a rename or a folder in its place is refused, main's version stays, and the card says so. Nothing in the app changes the file: a person does it in git.
 
 ### How it is written
 
