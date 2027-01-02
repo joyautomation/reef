@@ -140,6 +140,24 @@ func (b *Book) TooOld(ctx context.Context, version int, names []string) ([]strin
 	}), nil
 }
 
+// NoDesign are those of names that haven't said that a change of the design restarts nothing there: old by their
+// last report, however old that is, and silent when none says it, or the instance has come to a form of report since
+// that this builder can't read.
+func (b *Book) NoDesign(names []string) (old, silent []string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, n := range names {
+		switch e := b.last[n]; {
+		case e.Report.Design >= 1:
+		case e.Report.V == 0 || e.newer:
+			silent = append(silent, n)
+		default:
+			old = append(old, n)
+		}
+	}
+	return old, silent
+}
+
 // heard is when e's report came, and whether that counts as now.
 func (e entry) heard(now time.Time) (string, *time.Time) {
 	how, at := api.HeardOnce, e.At
