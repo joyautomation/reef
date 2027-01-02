@@ -1,0 +1,31 @@
+# plc1: the lab's PLC. A transfer pump fills a tank between two levels
+# and a mixer follows it; the field is simulated (sim.st). Synthetic: no real plant.
+#
+#   naut check .     validate offline
+#   naut test  .     acceptance tests, virtual time (plc1_test.yaml)
+#   naut run   .     tag API on :8080 (a plc-tags/v1 capture holds what GET /api/state reports; nothing here reads a PLC)
+name: plc1
+
+server:
+  addr: "10.99.30.2:8080"   # the lab bridge address in ../../../site.yaml (devices.plc1.plc.addr), nothing wider
+
+tasks:
+  - program: control.st
+    scan: 100ms
+    dt-tag: ControlDtS
+  - name: sim
+    program: sim.st
+    scan: 100ms
+    dt-tag: SimDtS
+
+tags:
+  - { name: P101,   role: state, type: Motor,  desc: "Transfer pump" }
+  - { name: P102,   role: state, type: Motor,  desc: "Tank mixer" }
+  - { name: LIT101, role: state, type: Analog, init: { Value: 50.0, LowScale: 0.0, HighScale: 100.0 }, desc: "Tank level, %" }
+  - { name: FIT101, role: state, type: Analog, init: { LowScale: 0.0, HighScale: 12.0 }, desc: "Pump flow, L/s" }
+  - { name: StartLevel, role: setpoint, init: 30.0, unit: "%", desc: "Pump start level" }
+  - { name: StopLevel,  role: setpoint, init: 80.0, unit: "%", desc: "Pump stop level" }
+  - { name: HiLevel,    role: setpoint, init: 90.0, unit: "%", desc: "High level limit" }
+
+driver:
+  type: memory

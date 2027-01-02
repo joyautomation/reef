@@ -1,0 +1,99 @@
+{
+  "fields": {
+    "summary": {
+      "total": 87,
+      "open": 3,
+      "status": {
+        "blocked": 0,
+        "differs": 3,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 84,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 87,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [
+    {
+      "id": "incus/gw2/instance/web",
+      "layer": "incus",
+      "entity": "gw2",
+      "check": "instance",
+      "key": "web",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.gw2"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw2/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    }
+  ],
+  "gone": [],
+  "changed": [
+    {
+      "id": "incus/gw1/state/web",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "state",
+      "key": "web",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "running",
+      "observed": "on gw2",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.web.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/gw1/type/web",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "type",
+      "key": "web",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "container",
+      "observed": "on gw2",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.web.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    }
+  ]
+}

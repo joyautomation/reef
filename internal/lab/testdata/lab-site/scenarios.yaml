@@ -1,0 +1,35 @@
+# Fault scenarios and their fixed clocks (internal/lab).
+# at: the report time. taken: when the captures are taken and the tests run. sign: manual tests signed by lab-user.
+scenarios:
+  - {name: baseline,       at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02]}
+  - {name: missing-node,   at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: missing-node, target: node3}]}
+  - {name: wrong-firmware, at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: wrong-firmware, target: node2}]}
+  - {name: wrong-bios,     at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: wrong-bios, target: node1}]}
+  - {name: vlan-drift,     at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: vlan-drift, target: sw1}]}
+  - {name: plc-check,      at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: plc-check, target: plc1}]}
+  - {name: guest-stopped,  at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: guest-stopped, target: historian}]}
+  - {name: guest-colocated, at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: guest-colocated, target: gateway}]}
+  - {name: guest-absent,   at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: guest-absent, target: web}]}
+  - {name: guest-wrong-kind, at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: guest-wrong-kind, target: logger}]}
+  - {name: guest-wrong-host, at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: guest-wrong-host, target: web}]}
+  - {name: node-notready,  at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: node-notready, target: kw1}]}
+  - {name: failed-test,    at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: failed-test, target: node1}]}
+  - {name: stale-capture,  at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: stale-capture, target: node1}]}
+  - {name: unverified,     at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], unverified: [sw2]}
+  - {name: unsigned-manual, at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01]}
+  - {name: unreadable,     at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: unreadable, target: node2}]}
+  - {name: unreadable-run, at: "2026-12-12T12:00:00Z", taken: "2026-12-12T11:00:00Z", sign: [site-01, site-02], faults: [{fault: unreadable-run}]}
+  - name: everything
+    at: "2026-12-12T12:00:00Z"
+    taken: "2026-12-12T11:00:00Z"
+    sign: [site-01]
+    unverified: [sw2]
+    faults:
+      - {fault: missing-node, target: node3}
+      - {fault: wrong-firmware, target: node2}
+      - {fault: vlan-drift, target: sw1}
+      - {fault: plc-check, target: plc1}
+      - {fault: failed-test, target: node1}
+      - {fault: guest-stopped, target: historian}
+      - {fault: node-notready, target: kw1}
+      - {fault: stale-capture, target: node1}

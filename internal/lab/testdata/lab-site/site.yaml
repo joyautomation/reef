@@ -1,0 +1,198 @@
+# The virtual site (internal/lab). Entirely synthetic: no real plant, machine or network.
+# The bmc, switch and max-age keys are described in docs/GAP-REPORT.md section 2.
+#
+# The hostkey of each switch is the virtual site's own (internal/manifest/labkey.go). Anybody can
+# work out its private half from the source. It only marks a design as the virtual site, and no
+# real switch may use it.
+argonaut: 1
+sources:
+  blackbox: { key: instance, presence: 'probe_success{ {{match}} }', note: "declared only: reef does not probe" }
+site:
+  id: lab-site
+  root: sw1
+  max-age: { redfish-inventory: 7d, running-config: 24h, incus-inventory: 24h, kube-inventory: 24h, results: 7d }
+places:
+  lab: { kind: site, pos: [0, 0, 0] }
+  rack-a: { kind: rack, in: lab, units: 18, pos: [0, 0, 0] }
+  yard: { kind: site, pos: [4, 0, 0], note: "small process area, 200 m from the lab; invented" }
+  rack-y: { kind: rack, in: yard, units: 9, pos: [0, 0, 0] }
+devices:
+  node1:
+    kind: server
+    profile: sim-server-1u
+    match: { node: node1 }
+    at: { rack: rack-a, u: 5, face: front }
+    bmc:
+      addr: 10.99.99.11
+      serial: SIM-N1-0001
+      firmware: { bios: "9.4", bmc: "09.00.02" }
+      bios: { SecureBoot: Enabled }
+      power-restore: AlwaysOn
+      ntp: [10.99.10.1]
+  node2:
+    kind: server
+    profile: sim-server-1u
+    match: { node: node2 }
+    at: { rack: rack-a, u: 7, face: front }
+    bmc:
+      addr: 10.99.99.12
+      serial: SIM-N2-0001
+      firmware: { bios: "9.4", bmc: "09.00.02" }
+      bios: { SecureBoot: Enabled }
+      power-restore: AlwaysOn
+      ntp: [10.99.10.1]
+  node3:
+    kind: server
+    profile: sim-server-1u
+    match: { node: node3 }
+    at: { rack: rack-a, u: 9, face: front }
+    bmc:
+      addr: 10.99.99.13
+      serial: SIM-N3-0001
+      firmware: { bios: "9.4", bmc: "09.00.02" }
+      bios: { SecureBoot: Enabled }
+      power-restore: AlwaysOn
+      ntp: [10.99.10.1]
+  sw1:
+    kind: switch
+    profile: sim-switch-24p
+    at: { rack: rack-a, u: 14, face: front }
+    switch:
+      os: fsos
+      mgmt: 10.99.10.2
+      hostkey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINLwDD6jkxJV5HI9fNO+m/79j5+WhbouRM4FcEjPXaAK"   # the virtual site's key, see the top of this file
+      firmware: "9.1.0"
+      vlans: { 10: mgmt, 20: data, 99: oob }
+      ports:
+        GigaEthernet0/1: { mode: access, vlan: 20 }   # node1 data
+        GigaEthernet0/2: { mode: access, vlan: 20 }   # node2 data
+        GigaEthernet0/3: { mode: access, vlan: 20 }   # node3 data
+        GigaEthernet0/22: { mode: trunk, vlans: [20] }   # site uplink
+        GigaEthernet0/23: { mode: trunk, vlans: [10, 20, 99] }   # ring, toward sw3
+        GigaEthernet0/24: { mode: trunk, vlans: [10, 20, 99] }   # ring, toward sw2
+        Port-aggregator1: { mode: trunk, vlans: [10, 20, 99] }   # to sw2
+      config: switches/sw1.conf.tmpl
+  sw3:
+    kind: switch
+    profile: sim-switch-24p
+    at: { rack: rack-y, u: 6, face: front }
+    note: "Edge switch in the yard. Declared only: reef does not read it yet."
+  ups1:
+    kind: ups
+    at: { rack: rack-a, u: 1, face: front }
+    powers: [node1, node2, node3, sw1, sw2]
+    telemetry: none
+    note: "Declared only: reef reads no UPS yet."
+  plc1:
+    kind: plc
+    in: yard
+    telemetry: none
+    screen: transfer
+    # A nautilus project, the unit plc1 (cuttle/units/plc1/), on instance lab-1
+    # (cuttle/system.yaml, synthetic). The stand-ins render the PLC's tag snapshot as a plc-tags/v1
+    # capture (reef reads none of it yet). reef holds the unit to `naut check` (naut-check/v1) and
+    # to the tree the instance applied (reef.instance/v1, from a stand-in here; gap layer plc).
+    # plc.logix is left off: the lab has no Logix controller.
+    plc:
+      addr: 10.99.30.2
+      cuttle: { instance: lab-1, unit: plc1 }
+    note: "A simulated transfer station: pump P101 fills a tank, mixer P102 follows."
+  # Two standalone Incus hosts (no cluster): reef reads `incus list` of each (incus-inventory/v1,
+  # target = the device ID) and holds each guest's name, kind and that it is running.
+  gw1:
+    kind: server
+    in: yard
+    telemetry: none
+    incus: { project: reef-lab }
+    note: "A standalone Incus host: one container and one VM."
+  gw2:
+    kind: server
+    in: yard
+    telemetry: none
+    incus: { project: reef-lab }
+    note: "A standalone Incus host: one container."
+  sw2:
+    kind: switch
+    profile: sim-switch-24p
+    at: { rack: rack-a, u: 15, face: front }
+    switch:
+      os: fsos
+      mgmt: 10.99.10.3
+      hostkey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICm4Y7t/LbrWuYwukHSk7ea15WqcWRKS8YzDuLaMHSez"   # the virtual site's key, see the top of this file
+      firmware: "9.1.0"
+      vlans: { 10: mgmt, 99: oob }
+      ports:
+        GigaEthernet0/1: { mode: access, vlan: 99 }   # bmc1
+        GigaEthernet0/2: { mode: access, vlan: 99 }   # bmc2
+        GigaEthernet0/3: { mode: access, vlan: 99 }   # bmc3
+        GigaEthernet0/23: { mode: trunk, vlans: [10, 99] }   # ring, toward sw3
+        GigaEthernet0/24: { mode: trunk, vlans: [10, 99] }   # ring, toward sw1
+        Port-aggregator1: { mode: trunk, vlans: [10, 99] }
+      config: switches/sw2.conf.tmpl
+links:
+  - { a: node1/lan1, b: sw1/GigaEthernet0/1, kind: uplink }
+  - { a: node2/lan1, b: sw1/GigaEthernet0/2, kind: uplink }
+  - { a: node3/lan1, b: sw1/GigaEthernet0/3, kind: uplink }
+  - { a: node1/bmc, b: sw2/GigaEthernet0/1, kind: bmc }
+  - { a: node2/bmc, b: sw2/GigaEthernet0/2, kind: bmc }
+  - { a: node3/bmc, b: sw2/GigaEthernet0/3, kind: bmc }
+  - { a: sw1/Port-aggregator1, b: sw2/Port-aggregator1, kind: lag, lag: ag1, rate: 2 }
+  # The three switches form a ring; the yard switch closes it.
+  - { id: R1, a: sw1/GigaEthernet0/24, b: sw2/GigaEthernet0/24, kind: ring, rate: 1 }
+  - { id: R2, a: sw2/GigaEthernet0/23, b: sw3/GigaEthernet0/1, kind: ring, rate: 1, rpl: true }
+  - { id: R3, a: sw3/GigaEthernet0/2, b: sw1/GigaEthernet0/23, kind: ring, rate: 1 }
+  - { a: sw3/GigaEthernet0/3, b: plc1/eth1, kind: wire, rate: 1 }
+  - { a: sw1/GigaEthernet0/22, b: site, kind: site-uplink, rate: 1, note: "to the invented wide-area carrier" }
+rings:
+  ring1: { kind: erps-ring, members: [sw1, sw2, sw3], links: [R1, R2, R3], rpl: R2, owner: sw2, neighbour: sw3, expect: idle }
+clusters:
+  k8s:
+    kind: kubernetes
+    nodes: { control: [kc1], worker: [kw1] }
+    api: { vip: 10.99.40.10, port: 6443 }
+    kube: { context: reef-lab-k8s, version: "v1.31" }   # reef checks nodes Ready and the server version (kube-inventory/v1)
+  hv:
+    kind: incus-cluster
+    members: [node1, node2, node3]
+    incus: { project: reef-lab }   # reef checks members, guests and the spread rule (incus-inventory/v1)
+    guest-placement: { metric: incus_instance_running, host-label: node, guest-label: vm, running: "== 1" }
+    daemons:
+      mon: { count: 3, hosts: [node1, node2, node3], spread: hosts }
+guests:
+  historian: { kind: vm, in: hv, match: { vm: historian }, sources: [], expect: running, prefer: node1 }
+  gateway:   { kind: vm, in: hv, match: { vm: gateway },   sources: [], expect: running, prefer: node2 }
+  spare:     { kind: vm, in: hv, match: { vm: spare },     sources: [], expect: stopped }
+  kc1:       { kind: vm, in: hv, match: { vm: kc1 },        sources: [], expect: running, prefer: node1 }
+  kw1:       { kind: vm, in: hv, match: { vm: kw1 },        sources: [], expect: running, prefer: node2 }
+  web:       { kind: container, in: gw1, match: { instance: web },    sources: [], expect: running }
+  logger:    { kind: vm,        in: gw1, match: { instance: logger }, sources: [], expect: running }
+  cache:     { kind: container, in: gw2, match: { instance: cache },  sources: [], expect: running }
+services:
+  historian-ui: { kind: tcp, addr: "10.99.20.21", runs-on: historian, source: blackbox, expect: 2xx }
+  plc-gateway:  { kind: tcp, addr: "10.99.20.22", runs-on: gateway, source: blackbox, expect: 2xx }
+expectations:
+  - { members: [historian, gateway], spread: hosts, note: "never both on one node" }
+process:
+  types:
+    Motor:
+      kind: motor
+      roles: { running: Running, feedback: RunFeedback, start-cmd: StartCmd, stop-cmd: StopCmd }
+      faults: { Fault: fault, FailToStart: failed to start }
+    Analog:
+      kind: analog
+      roles: { value: Value, low-scale: LowScale, high-scale: HighScale }
+      limits:
+        - { name: High, alarm: Hi, severity: warn }
+  screens:
+    transfer:
+      mimic: screens/transfer.mimic.json
+      equipment:
+        pump: { type: Motor, tag: '^P101$' }
+        mixer: { type: Motor, tag: '^P102$' }
+        level: { type: Analog, tag: '^LIT101$' }
+        flow: { type: Analog, tag: '^FIT101$', flowing-above: 0.5 }
+      panels:
+        - role: pump
+        - role: mixer
+        - role: level
+        - role: flow

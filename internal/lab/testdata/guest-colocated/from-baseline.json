@@ -1,0 +1,53 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 1,
+      "status": {
+        "blocked": 0,
+        "differs": 1,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 85,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "incus/hv/spread/gateway_2bhistorian",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "spread",
+      "key": "gateway+historian",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "different members",
+      "observed": "gateway@node1, historian@node1",
+      "design": {
+        "file": "site.yaml",
+        "path": "expectations[0]"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    }
+  ]
+}

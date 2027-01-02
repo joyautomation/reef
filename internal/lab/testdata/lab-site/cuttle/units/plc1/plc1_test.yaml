@@ -1,0 +1,30 @@
+# Acceptance tests for the lab PLC, in virtual time.
+tolerance: 0.5
+
+tests:
+  - name: the pump starts below the start level and stops above the stop level
+    suspend: [sim]
+    steps:
+      - given: { LIT101.Value: 20.0 }
+        scans: 1
+        expect: { P101.Running: true }
+      - given: { LIT101.Value: 90.0 }
+        scans: 1
+        expect: { P101.Running: false }
+
+  - name: the mixer follows the pump
+    given: { LIT101.Value: 20.0 }
+    advance: 2s
+    expect: { P101.Running: true, P102.Running: true }
+
+  - name: a pump with no feedback is a failed start
+    suspend: [sim]
+    given: { LIT101.Value: 20.0 }
+    advance: 6s
+    expect: { P101.FailToStart: true }
+
+  - name: the level high limit sets Hi
+    suspend: [sim]
+    given: { LIT101.Value: 95.0 }
+    scans: 1
+    expect: { LIT101.Hi: true }

@@ -1,0 +1,76 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 2,
+      "status": {
+        "blocked": 0,
+        "differs": 0,
+        "failed": 0,
+        "manual": 0,
+        "missing": 2,
+        "ok": 84,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "incus/gw1/state/web",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "state",
+      "key": "web",
+      "status": "missing",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "running",
+      "observed": "absent",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.web.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/gw1/type/web",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "type",
+      "key": "web",
+      "status": "missing",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "container",
+      "observed": "absent",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.web.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    }
+  ]
+}

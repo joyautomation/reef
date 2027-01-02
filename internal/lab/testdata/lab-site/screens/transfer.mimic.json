@@ -1,0 +1,15 @@
+{
+  "name": "Transfer station",
+  "canvas": { "width": 800, "height": 420 },
+  "equipment": [
+    { "id": "pump", "component": "Symbol", "x": 100, "y": 220, "width": 64, "props": { "role": "pump", "symbol": "pump", "fallback": "box", "captionAt": [132, 208], "readoutAt": [180, 250] } },
+    { "id": "flow", "component": "Symbol", "x": 300, "y": 150, "width": 60, "props": { "role": "flow", "symbol": "flowmeter", "fallback": "box", "letters": "FIT", "readout": "above" } },
+    { "id": "level", "component": "Symbol", "x": 520, "y": 190, "width": 126, "props": { "role": "level", "symbol": "tank", "fallback": "tank" } },
+    { "id": "mixer", "component": "Symbol", "x": 560, "y": 90, "width": 52, "props": { "role": "mixer", "symbol": "mixer", "fallback": "box", "captionAt": [586, 80] } }
+  ],
+  "pipes": [
+    { "id": "suction", "routing": "orthogonal", "points": [[132, 180]], "from": { "equip": "pump", "port": "top" }, "to": { "equip": "flow", "port": "in" }, "props": { "line": "main" }, "bind": { "flowing": "pump.running" } },
+    { "id": "discharge", "routing": "orthogonal", "points": [[583, 180]], "from": { "equip": "flow", "port": "out" }, "to": { "equip": "level", "port": "top" }, "props": { "line": "main", "arrow": true }, "bind": { "flowing": "flow.flowing" } }
+  ],
+  "labels": []
+}
