@@ -1,0 +1,114 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 3,
+      "status": {
+        "blocked": 0,
+        "differs": 2,
+        "failed": 1,
+        "manual": 0,
+        "missing": 0,
+        "ok": 83,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "baseline/hw-03/result",
+      "layer": "baseline",
+      "entity": "hw-03",
+      "check": "result",
+      "status": "failed",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "fail",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-03"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-03"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/bios/secureboot",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "bios",
+      "key": "SecureBoot",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "Enabled",
+      "observed": "Disabled",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.bios.SecureBoot"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/power-restore",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "power-restore",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "AlwaysOn",
+      "observed": "AlwaysOff",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.power-restore"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+tests:
+  - {id: hw-01, title: BMCs answer and serials match, covers: [node1, node2, node3], mode: auto}
+  - {id: hw-02, title: Firmware at baseline, covers: [node1, node2, node3], mode: auto}
+  - {id: hw-03, title: BIOS baseline settings, covers: [node1, node2, node3], mode: auto}
+  - {id: net-01, title: sw1 config matches intent, covers: [sw1], mode: auto}
+  - {id: net-02, title: sw2 config matches intent, covers: [sw2], mode: auto}
+  - {id: net-03, title: VLAN set equals the design on both switches, covers: [sw1, sw2], mode: auto}
+  - {id: net-04, title: Trunk carries VLANs 10 and 99, covers: [sw1, sw2], mode: auto}
+  - {id: hw-04, title: BMC NTP set on all nodes, covers: [node1, node2, node3], mode: auto}
+  - {id: site-01, title: Rack layout as designed, covers: [node1, node2, node3, sw1, sw2], mode: manual}
+  - {id: site-02, title: Cabling labelled, covers: [sw2], mode: manual}

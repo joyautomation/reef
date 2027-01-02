@@ -1,0 +1,85 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 2,
+      "status": {
+        "blocked": 0,
+        "differs": 1,
+        "failed": 1,
+        "manual": 0,
+        "missing": 0,
+        "ok": 84,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "baseline/hw-02/result",
+      "layer": "baseline",
+      "entity": "hw-02",
+      "check": "result",
+      "status": "failed",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "fail",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/firmware/bios",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "firmware",
+      "key": "bios",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "9.4",
+      "observed": "9.2",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.firmware.bios"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    }
+  ]
+}

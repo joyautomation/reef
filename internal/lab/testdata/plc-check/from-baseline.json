@@ -1,0 +1,84 @@
+{
+  "fields": {
+    "summary": {
+      "total": 87,
+      "open": 2,
+      "status": {
+        "blocked": 0,
+        "differs": 2,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 85,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 87,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [
+    {
+      "id": "plc/plc1/check/broken.st_3a5_3ast_2fcompile",
+      "layer": "plc",
+      "entity": "plc1",
+      "check": "check",
+      "key": "broken.st:5:st/compile",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "no error",
+      "observed": "error st/compile at broken.st:5",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.plc1.plc.cuttle"
+      },
+      "evidence": [
+        {
+          "file": "naut-check/v1/plc1/2026-12-12T110000Z/check.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        },
+        {
+          "file": "naut-check/v1/plc1/2026-12-12T110000Z/exit-code.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    }
+  ],
+  "gone": [],
+  "changed": [
+    {
+      "id": "plc/plc1/check",
+      "layer": "plc",
+      "entity": "plc1",
+      "check": "check",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "no error",
+      "observed": "1 error, 0 warnings",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.plc1.plc.cuttle"
+      },
+      "evidence": [
+        {
+          "file": "naut-check/v1/plc1/2026-12-12T110000Z/check.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        },
+        {
+          "file": "naut-check/v1/plc1/2026-12-12T110000Z/exit-code.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    }
+  ]
+}

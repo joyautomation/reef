@@ -1,0 +1,2321 @@
+{
+  "schema": "reef.gap/v1",
+  "at": "2026-12-12T12:00:00Z",
+  "design": "sha256:814e41d8fbda620a43028e35c56b6748b985eda8a8c5fc6350a2ad4c5abc5ee8",
+  "summary": {
+    "total": 86,
+    "open": 0,
+    "status": {
+      "blocked": 0,
+      "differs": 0,
+      "failed": 0,
+      "manual": 0,
+      "missing": 0,
+      "ok": 86,
+      "unexpected": 0,
+      "unobserved": 0,
+      "unreachable": 0,
+      "unreadable": 0,
+      "unverified": 0
+    },
+    "freshness": {
+      "fresh": 86,
+      "none": 0,
+      "stale": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "baseline/hw-01/result",
+      "layer": "baseline",
+      "entity": "hw-01",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/hw-02/result",
+      "layer": "baseline",
+      "entity": "hw-02",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/hw-03/result",
+      "layer": "baseline",
+      "entity": "hw-03",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-03"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-03"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/hw-04/result",
+      "layer": "baseline",
+      "entity": "hw-04",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-04"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-04"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-01/result",
+      "layer": "baseline",
+      "entity": "net-01",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-02/result",
+      "layer": "baseline",
+      "entity": "net-02",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-03/result",
+      "layer": "baseline",
+      "entity": "net-03",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-03"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-03"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-04/result",
+      "layer": "baseline",
+      "entity": "net-04",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-04"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-04"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/site-01/result",
+      "layer": "baseline",
+      "entity": "site-01",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.site-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z",
+          "by": "lab-user"
+        }
+      ],
+      "tests": [
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "baseline/site-02/result",
+      "layer": "baseline",
+      "entity": "site-02",
+      "check": "result",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "pass",
+      "observed": "pass",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.site-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z",
+          "by": "lab-user"
+        }
+      ],
+      "tests": [
+        "site-02"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node1/bios/secureboot",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "bios",
+      "key": "SecureBoot",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "Enabled",
+      "observed": "Enabled",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.bios.SecureBoot"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/firmware/bios",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "firmware",
+      "key": "bios",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "9.4",
+      "observed": "9.4",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.firmware.bios"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/firmware/bmc",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "firmware",
+      "key": "bmc",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "09.00.02",
+      "observed": "09.00.02",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.firmware.bmc"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/ntp",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "ntp",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.10.1",
+      "observed": "10.99.10.1",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.ntp"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Managers-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/power-restore",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "power-restore",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "AlwaysOn",
+      "observed": "AlwaysOn",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.power-restore"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/present",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.99.11",
+      "observed": "10.99.99.11",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.addr"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Systems-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node1/serial",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "serial",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "SIM-N1-0001",
+      "observed": "SIM-N1-0001",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.serial"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-12T110000Z/Systems-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node2/bios/secureboot",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "bios",
+      "key": "SecureBoot",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "Enabled",
+      "observed": "Enabled",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.bios.SecureBoot"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/firmware/bios",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "firmware",
+      "key": "bios",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "9.4",
+      "observed": "9.4",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.firmware.bios"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/firmware/bmc",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "firmware",
+      "key": "bmc",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "09.00.02",
+      "observed": "09.00.02",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.firmware.bmc"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/ntp",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "ntp",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.10.1",
+      "observed": "10.99.10.1",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.ntp"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/Managers-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/power-restore",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "power-restore",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "AlwaysOn",
+      "observed": "AlwaysOn",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.power-restore"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/present",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.99.12",
+      "observed": "10.99.99.12",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.addr"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/Systems-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node2/serial",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "serial",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "SIM-N2-0001",
+      "observed": "SIM-N2-0001",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.serial"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/Systems-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node3/bios/secureboot",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "bios",
+      "key": "SecureBoot",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "Enabled",
+      "observed": "Enabled",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.bios.SecureBoot"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node3/firmware/bios",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "firmware",
+      "key": "bios",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "9.4",
+      "observed": "9.4",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.firmware.bios"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node3/firmware/bmc",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "firmware",
+      "key": "bmc",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "09.00.02",
+      "observed": "09.00.02",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.firmware.bmc"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node3/ntp",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "ntp",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.10.1",
+      "observed": "10.99.10.1",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.ntp"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/Managers-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node3/power-restore",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "power-restore",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "AlwaysOn",
+      "observed": "AlwaysOn",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.power-restore"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/Bios.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node3/present",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.99.13",
+      "observed": "10.99.99.13",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.addr"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/Systems-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node3/serial",
+      "layer": "bmc",
+      "entity": "node3",
+      "check": "serial",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "SIM-N3-0001",
+      "observed": "SIM-N3-0001",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node3.bmc.serial"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node3/2026-12-12T110000Z/Systems-1.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/gw1/present",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "reef-lab",
+      "observed": "reef-lab",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.gw1.incus.project"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/gw1/state/logger",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "state",
+      "key": "logger",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.logger.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/gw1/state/web",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "state",
+      "key": "web",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.web.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/gw1/type/logger",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "type",
+      "key": "logger",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "virtual-machine",
+      "observed": "virtual-machine",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.logger.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/gw1/type/web",
+      "layer": "incus",
+      "entity": "gw1",
+      "check": "type",
+      "key": "web",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "container",
+      "observed": "container",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.web.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw1/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/gw2/present",
+      "layer": "incus",
+      "entity": "gw2",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "reef-lab",
+      "observed": "reef-lab",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.gw2.incus.project"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw2/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/gw2/state/cache",
+      "layer": "incus",
+      "entity": "gw2",
+      "check": "state",
+      "key": "cache",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.cache.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw2/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/gw2/type/cache",
+      "layer": "incus",
+      "entity": "gw2",
+      "check": "type",
+      "key": "cache",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "container",
+      "observed": "container",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.cache.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/gw2/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/member/node1",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "member",
+      "key": "node1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "online",
+      "observed": "online",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.hv.members"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/cluster.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/member/node2",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "member",
+      "key": "node2",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "online",
+      "observed": "online",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.hv.members"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/cluster.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/member/node3",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "member",
+      "key": "node3",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "online",
+      "observed": "online",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.hv.members"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/cluster.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/present",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "reef-lab",
+      "observed": "reef-lab",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.hv.incus.project"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/spread/gateway_2bhistorian",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "spread",
+      "key": "gateway+historian",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "different members",
+      "observed": "gateway@node2, historian@node1",
+      "design": {
+        "file": "site.yaml",
+        "path": "expectations[0]"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/hv/state/gateway",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "state",
+      "key": "gateway",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.gateway.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/hv/state/historian",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "state",
+      "key": "historian",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.historian.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/hv/state/kc1",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "state",
+      "key": "kc1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.kc1.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/hv/state/kw1",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "state",
+      "key": "kw1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "running",
+      "observed": "running",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.kw1.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/hv/state/spare",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "state",
+      "key": "spare",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "stopped",
+      "observed": "stopped",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.spare.expect"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "incus/hv/type/gateway",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "type",
+      "key": "gateway",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "virtual-machine",
+      "observed": "virtual-machine",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.gateway.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/type/historian",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "type",
+      "key": "historian",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "virtual-machine",
+      "observed": "virtual-machine",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.historian.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/type/kc1",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "type",
+      "key": "kc1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "virtual-machine",
+      "observed": "virtual-machine",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.kc1.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/type/kw1",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "type",
+      "key": "kw1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "virtual-machine",
+      "observed": "virtual-machine",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.kw1.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "incus/hv/type/spare",
+      "layer": "incus",
+      "entity": "hv",
+      "check": "type",
+      "key": "spare",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "virtual-machine",
+      "observed": "virtual-machine",
+      "design": {
+        "file": "site.yaml",
+        "path": "guests.spare.kind"
+      },
+      "evidence": [
+        {
+          "file": "incus-inventory/v1/hv/2026-12-12T110000Z/instances.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "kube/k8s/node/kc1",
+      "layer": "kube",
+      "entity": "k8s",
+      "check": "node",
+      "key": "kc1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "Ready",
+      "observed": "Ready",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.k8s.nodes"
+      },
+      "evidence": [
+        {
+          "file": "kube-inventory/v1/k8s/2026-12-12T110000Z/nodes.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "kube/k8s/node/kw1",
+      "layer": "kube",
+      "entity": "k8s",
+      "check": "node",
+      "key": "kw1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "Ready",
+      "observed": "Ready",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.k8s.nodes"
+      },
+      "evidence": [
+        {
+          "file": "kube-inventory/v1/k8s/2026-12-12T110000Z/nodes.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "kube/k8s/present",
+      "layer": "kube",
+      "entity": "k8s",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.40.10:6443",
+      "observed": "10.99.40.10:6443",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.k8s.api"
+      },
+      "evidence": [
+        {
+          "file": "kube-inventory/v1/k8s/2026-12-12T110000Z/nodes.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "kube/k8s/version",
+      "layer": "kube",
+      "entity": "k8s",
+      "check": "version",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "v1.31",
+      "observed": "v1.31.4",
+      "design": {
+        "file": "site.yaml",
+        "path": "clusters.k8s.kube.version"
+      },
+      "evidence": [
+        {
+          "file": "kube-inventory/v1/k8s/2026-12-12T110000Z/version.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "plc/plc1/applied",
+      "layer": "plc",
+      "entity": "plc1",
+      "check": "applied",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "unit plc1 applied, healthy, at the design's tree",
+      "observed": "applied, healthy, tree matches",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.plc1.plc.cuttle"
+      },
+      "evidence": [
+        {
+          "file": "reef.instance/v1/lab-1/2026-12-12T110000Z/instance.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "plc/plc1/check",
+      "layer": "plc",
+      "entity": "plc1",
+      "check": "check",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "no error",
+      "observed": "0 errors, 0 warnings",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.plc1.plc.cuttle"
+      },
+      "evidence": [
+        {
+          "file": "naut-check/v1/plc1/2026-12-12T110000Z/check.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        },
+        {
+          "file": "naut-check/v1/plc1/2026-12-12T110000Z/exit-code.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "closer": "agent"
+    },
+    {
+      "id": "switch/sw1/config/hostname_20sw1",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "hostname sw1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f1",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 20; switchport mode access",
+      "observed": "switchport access vlan 20; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f2",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/2",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 20; switchport mode access",
+      "observed": "switchport access vlan 20; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f22",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/22",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 20",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 20",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f23",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/23",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,20,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,20,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f24",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/24",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,20,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,20,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f3",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/3",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 20; switchport mode access",
+      "observed": "switchport access vlan 20; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20port-aggregator1",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface Port-aggregator1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,20,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,20,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20vlan_2010",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface vlan 10",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "ip address 10.99.10.2 255.255.255.0",
+      "observed": "ip address 10.99.10.2 255.255.255.0",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/vlan_2010",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "vlan 10",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name mgmt",
+      "observed": "name mgmt",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/vlan_2020",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "vlan 20",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name data",
+      "observed": "name data",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/vlan_2099",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "vlan 99",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name oob",
+      "observed": "name oob",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/firmware",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "firmware",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "9.1.0",
+      "observed": "9.1.0",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.firmware"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/version.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/present",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.10.2",
+      "observed": "10.99.10.2",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "switch/sw2/config/hostname_20sw2",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "hostname sw2",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f1",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 99; switchport mode access",
+      "observed": "switchport access vlan 99; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f2",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/2",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 99; switchport mode access",
+      "observed": "switchport access vlan 99; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f23",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/23",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f24",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/24",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f3",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/3",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 99; switchport mode access",
+      "observed": "switchport access vlan 99; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20port-aggregator1",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface Port-aggregator1",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20vlan_2010",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface vlan 10",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "ip address 10.99.10.3 255.255.255.0",
+      "observed": "ip address 10.99.10.3 255.255.255.0",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/vlan_2010",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "vlan 10",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name mgmt",
+      "observed": "name mgmt",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/vlan_2099",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "vlan 99",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name oob",
+      "observed": "name oob",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/firmware",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "firmware",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "9.1.0",
+      "observed": "9.1.0",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.firmware"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/version.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/present",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "present",
+      "status": "ok",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.10.3",
+      "observed": "10.99.10.3",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "person"
+    }
+  ]
+}

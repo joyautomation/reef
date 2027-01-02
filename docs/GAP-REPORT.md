@@ -4,6 +4,8 @@ The gap report answers one question: **what in the design is not in place yet?**
 
 Only `reef gap` is in this repository so far. This text also speaks of collectors, `reef apply`,
 `reef import`, `reef-lab` and a page (`reef ui`), and of their packages; they are not here yet.
+The virtual site is here: its design, its scenarios and the renderers of its captures are in `internal/lab`, whose tests
+hold `reef gap` to one report for each scenario.
 A section that is wholly about one of those says so at its top.
 
 Cuttle is what Reef was called before. The key `plc.cuttle`, and the folder `cuttle/` of an
@@ -632,7 +634,7 @@ host that is not clustered answers `incus cluster list` with an error, so its ca
 twice, is `unreadable` for the findings that read it. An instance name that escapes like a
 declared one gets a `~` marker, so two findings never share an ID.
 
-**Stand-ins** (`reef-lab` and `internal/collect` are not here yet). The virtual site has no
+**Stand-ins** (`internal/lab` renders them; `reef-lab` and `internal/collect` are not here yet). The virtual site has no
 clustered Incus and no Kubernetes. `reef-lab collect
 incus-inventory hv` and `kube-inventory k8s` render the design's state plus the lab's injected
 faults in the same raw shapes, with `"stand_in": true` and collector `lab-stand-in`. Such a

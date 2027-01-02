@@ -1,0 +1,387 @@
+{
+  "fields": {
+    "design": "sha256:e745459ee1c28dfdbe1bfc0eb939a89a4e94e05a7a52deaed3fdbb3b41e0ae60",
+    "summary": {
+      "total": 86,
+      "open": 0,
+      "status": {
+        "blocked": 0,
+        "differs": 0,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 74,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 12
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "switch/sw2/config/hostname_20sw2",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "hostname sw2",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f1",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/1",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 99; switchport mode access",
+      "observed": "switchport access vlan 99; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f2",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/2",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 99; switchport mode access",
+      "observed": "switchport access vlan 99; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f23",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/23",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f24",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/24",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20gigaethernet0_2f3",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface GigaEthernet0/3",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport access vlan 99; switchport mode access",
+      "observed": "switchport access vlan 99; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20port-aggregator1",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface Port-aggregator1",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "observed": "switchport mode trunk; switchport trunk allowed vlan 10,99",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/interface_20vlan_2010",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "interface vlan 10",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "ip address 10.99.10.3 255.255.255.0",
+      "observed": "ip address 10.99.10.3 255.255.255.0",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/vlan_2010",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "vlan 10",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name mgmt",
+      "observed": "name mgmt",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/config/vlan_2099",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "config",
+      "key": "vlan 99",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "name oob",
+      "observed": "name oob",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/firmware",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "firmware",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "9.1.0",
+      "observed": "9.1.0",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch.firmware"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/version.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw2/present",
+      "layer": "switch",
+      "entity": "sw2",
+      "check": "present",
+      "status": "unverified",
+      "freshness": "fresh",
+      "open": false,
+      "expected": "10.99.10.3",
+      "observed": "10.99.10.3",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw2.switch"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw2/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02",
+        "net-03",
+        "net-04",
+        "site-01",
+        "site-02"
+      ],
+      "closer": "person"
+    }
+  ]
+}
