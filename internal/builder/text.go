@@ -578,6 +578,16 @@ func Protected(p string) bool {
 	return false
 }
 
+// WhyApprovers is why ingest refuses each change of approvers.yaml, for the card too.
+const WhyApprovers = "approvers.yaml is the design's list of who may approve it, so a request can't change it"
+
+// Approvers says whether p is the design's approvers.yaml, or in a folder in its place. It goes by
+// what a Mac or Windows disk takes for that name: in any case, and with dots or spaces at its end.
+func Approvers(p string) bool {
+	first, _, _ := strings.Cut(path.Clean(p), "/")
+	return strings.EqualFold(strings.TrimRight(first, ". "), "approvers.yaml")
+}
+
 // DiffCut ends a file's diff text that was cut at the size limit. The
 // workspace appends it; Unshown looks for it.
 const DiffCut = "\n… (diff cut)\n"
@@ -692,6 +702,15 @@ func Flags(r store.Request, changed []string, ing Ingested, round store.Round, k
 		if len(protRefused) > 0 {
 			add(store.FlagProtected, store.Red, "a protected path was refused: the change keeps main's version", protRefused[:min(len(protRefused), runnerapi.RefusedShown)])
 		}
+		var signers []string
+		for _, x := range ing.Refused {
+			if Approvers(x.Path) && !slices.Contains(signers, x.Path) {
+				signers = append(signers, x.Path)
+			}
+		}
+		if len(signers) > 0 {
+			add(store.FlagProtected, store.Red, WhyApprovers+": what the agent did to it was refused, and main's version stays", signers[:min(len(signers), runnerapi.RefusedShown)])
+		}
 	}
 	// Known tool output (node_modules, retain.json, ...) is skipped
 	// silently; anything else skipped, a built binary, is shown.
@@ -708,7 +727,7 @@ func Flags(r store.Request, changed []string, ing Ingested, round store.Round, k
 		if strings.Contains(low, "interlock") || strings.Contains(low, "alarm") {
 			interlock = append(interlock, p)
 		}
-		if Protected(p) {
+		if Protected(p) || Approvers(p) {
 			prot = append(prot, p)
 		}
 		if p == "system.yaml" {

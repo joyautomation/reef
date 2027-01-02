@@ -623,8 +623,8 @@ func whyUnitYAML(err error, k keys) string {
 //   - symlinks, devices, FIFOs, hard links, unreadable entries, any .git
 //     or .gitmodules component, bad names and files over the size limit are
 //     refused;
-//   - a change to a protected path (builder.Protected) or anything under
-//     .reef/ is refused;
+//   - a change to a protected path (builder.Protected), to approvers.yaml
+//     (builder.Approvers) or to anything under .reef/ is refused;
 //   - whatever is refused keeps the parent's version, so a refusal never
 //     reads as a deletion; neither does anything Export never wrote;
 //   - a QUESTIONS.md at any depth is read out, never committed, and so is a
@@ -702,6 +702,10 @@ func (r *Repo) Ingest(ctx context.Context, id, parent, dir string, refused []bui
 			refused = append(refused, builder.Refusal{Path: p, Why: "a name that a Mac or Windows disk takes for retain.json, a unit's saved values"})
 			continue
 		}
+		if builder.Approvers(p) {
+			refused = append(refused, builder.Refusal{Path: p, Why: builder.WhyApprovers})
+			continue
+		}
 		if builder.Protected(p) || inReef(p) {
 			refused = append(refused, builder.Refusal{Path: p, Why: "a protected path"})
 			continue
@@ -734,6 +738,10 @@ func (r *Repo) Ingest(ctx context.Context, id, parent, dir string, refused []bui
 			continue
 		}
 		if w.keptAt(p) || Skip(p) {
+			continue
+		}
+		if builder.Approvers(p) {
+			refused = append(refused, builder.Refusal{Path: p, Why: builder.WhyApprovers})
 			continue
 		}
 		if _, ok := under(named, p); builder.Protected(p) || ok {
