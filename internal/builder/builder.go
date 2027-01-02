@@ -1073,6 +1073,11 @@ func (b *Builder) toGating(ctx context.Context, id string, ing Ingested, round f
 			if l.Moves, err = b.movesIn(ctx, x.Base, ing.Commit, changed); err != nil {
 				return err
 			}
+			claims, err := b.claimFlags(ctx, x.Base, ing.Commit, changed)
+			if err != nil {
+				return err
+			}
+			removed = append(removed, claims...)
 		}
 		x.Flags = append(removed, withTopology(Flags(*x, changed, ing, *l, keys), topo)...)
 		if f := TestsChanged(diffs); f != nil {
@@ -1400,6 +1405,9 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 			if f.Kind == store.FlagKeepsValues {
 				part += ":" + f.Detail // which tags
 			}
+			if f.Kind.OfTheDesign() {
+				part += ":" + f.Detail // which values
+			}
 			if f.Kind == store.FlagCaseCollision {
 				part += ":" + f.Detail // what it deletes, and how many names aren't in Paths
 			}
@@ -1716,6 +1724,11 @@ func (b *Builder) approved(ctx context.Context, r store.Request) error {
 			if moves, err = b.movesIn(ctx, head, rp.Commit, changed); err != nil {
 				return err
 			}
+			claims, err := b.claimFlags(ctx, head, rp.Commit, changed)
+			if err != nil {
+				return err
+			}
+			removed = append(removed, claims...)
 		}
 		// The card listed values that also depend on files which the change doesn't touch.
 		stands, err := b.standsMoved(ctx, r.Base, r.Latest().Commit, head, rp.Commit, diffs)

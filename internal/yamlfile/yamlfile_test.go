@@ -158,6 +158,7 @@ func TestWhoImportsTheLibrary(t *testing.T) {
 		"../links/bound.go":         "yaml.Node as the type of a field",
 		"../links/links.go":         "refuses unknown fields, after Check",
 		"../links/manifest.go":      "yaml.Node, after Check",
+		"../manifest/claims.go":     "yaml.Node, after Check",
 		"../manifest/format.go":     "yaml.Node, after Check",
 		"../manifest/lines.go":      "yaml.Node, after Check",
 		"../manifest/manifest.go":   "yaml.Node, after Check",

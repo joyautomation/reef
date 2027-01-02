@@ -273,6 +273,23 @@ other files of one fails, since nothing checks them.
 **An agent's request never changes `approvers.yaml`,** the design's list of who may approve a change of it. Reef doesn't read the list yet: whose
 approval and signature counts is as before. A change, a deletion, a rename or a folder in its place is refused, main's version stays, and the card says so. Nothing in the app changes the file: a person does it in git.
 
+**What the agent only claims is flagged on the card.** It writes the file, so the file can't prove what a person said. Reef compares
+`site.yaml` with what it was, and flags:
+
+| Flag | What |
+|---|---|
+| `agent-says` | a new or changed `from: talk` or `by`: "the agent says that "Ana" said this" |
+| `doubt-gone` (red) | an `assumed`, a source in `others` or an `unverified` that is gone, also with its item |
+| `value-moved` (red) | a value that is another one, or gone, for which no new source is named: its `about`, or that of its item, says the same as before, or less, or there is none |
+| `tweak-wider` (red) | a tweak that is a person's now (`by: person`) or a person's whose `set` names another value, and a `min` or `max` that lets more through than before, or than that of the tweak that moved the same value |
+| `claims-unread` (red) | `site.yaml` can't be compared, so none of these was looked for |
+
+`value-moved` is about the values of places, devices, networks, instances, units, equipment, links and flows. An item with another id, or a
+link or flow without `id` that ends elsewhere, counts as a new one: only the doubts of the old one are flagged then.
+
+Reef keeps no person's message or click for a value yet, so each such claim is flagged. A long list is cut, with the count of the rest. A revert has
+none of these flags: a person asked for it.
+
 ### How it is written
 
 `site.yaml` and `tests.yaml` say each thing in one plain way, so that a person, a checker and the decoder read the same. These are

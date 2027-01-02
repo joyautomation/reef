@@ -671,6 +671,11 @@ const (
 	FlagLinksCut       FlagKind = "links-cut"       // a revert breaks a link between units: the approval accepts it
 	FlagLinksBroken    FlagKind = "links-broken"    // a link between units was broken before this revert, and still is
 	FlagLinksOff       FlagKind = "links-off"       // the change brings or changes a link, and as Reef runs no link gives a value
+	FlagAgentSays      FlagKind = "agent-says"      // the design says that a person said something, which Reef knows from nobody else
+	FlagDoubtGone      FlagKind = "doubt-gone"      // an assumed, others or unverified of the design is gone, and no person confirmed it
+	FlagValueMoved     FlagKind = "value-moved"     // a value of the design changed, and the design names no new source for it
+	FlagTweakWider     FlagKind = "tweak-wider"     // a tweak of the design is a person's now, moves another value, or its limits let more through
+	FlagClaimsUnread   FlagKind = "claims-unread"   // site.yaml can't be compared, so none of these four could be looked for
 	FlagRunnerFailed   FlagKind = "runner-failed"   // the latest round ended without a tree; the card shows the last gated commit
 )
 
@@ -682,6 +687,16 @@ const (
 	Amber Severity = "amber"
 	Info  Severity = "info"
 )
+
+// OfTheDesign says whether the flag is about what an agent only claims in the site design. An agent that reads the
+// card gets these before anything that can fill its answer.
+func (k FlagKind) OfTheDesign() bool {
+	switch k {
+	case FlagAgentSays, FlagDoubtGone, FlagValueMoved, FlagTweakWider, FlagClaimsUnread:
+		return true
+	}
+	return false
+}
 
 // Flag is one card flag.
 type Flag struct {
