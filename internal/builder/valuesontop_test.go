@@ -401,6 +401,9 @@ func TestChecksThatCantRunWithValues(t *testing.T) {
 	if v := valueOf(l, pump); v.Set == nil || v.Set.Value != "4" || !v.Set.Open || valueOf(l, high).Set != nil {
 		t.Errorf("what was said meanwhile: %+v %+v", v.Set, valueOf(l, high).Set)
 	}
+	if len(r.Values) != 3 || slices.ContainsFunc(r.Values, func(v store.SetValue) bool { return v.ID == high }) {
+		t.Errorf("taken back, and the change never had it: %+v", r.Values)
+	}
 	if err := approves(e, s, id); code(err) != api.CodeWrongState {
 		t.Errorf("%v", err)
 	}
