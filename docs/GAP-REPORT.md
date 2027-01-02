@@ -249,6 +249,11 @@ Each file that `site.yaml` names (`switch.config`, `profile`, `bmc.tls.ca`, `aut
 has to be there. A file in `site/` that nothing names is an error. There is no `cuttle/` folder: where
 this text says `cuttle/system.yaml` and `cuttle/units/`, a `reef: 1` design has `system.yaml` and `units/`.
 
+**A change of the design restarts no controller.** `site.yaml`, `tests.yaml`, `approvers.yaml` and what is in `site/`, by exactly these
+names, are nothing that a unit runs on. Changed together with a unit's files, they restart that unit and no other. An instance goes by its
+own version of Reef here: one from before this rule restarts all its units for such a change. So **update Reef on every instance
+before the first change of a design**. The approval and the signed go-ahead are the same as for any other change.
+
 ### How it is written
 
 `site.yaml` and `tests.yaml` say each thing in one plain way, so that a person, a checker and the decoder read the same. These are
