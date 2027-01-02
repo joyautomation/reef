@@ -139,7 +139,7 @@ func (b *Builder) writeValues(ctx context.Context, r store.Request, prev map[str
 	}
 	files, wrote, any := map[string][]byte{}, map[string]map[string]string{}, false
 	for _, u := range in.units {
-		kept, _ := in.lists[u].judge(in.lists[u].stand(in.lists[u].live(valuesOf(r, u)), nil))
+		kept, _ := in.lists[u].judge(in.lists[u].live(valuesOf(r, u)))
 		set, err := in.lists[u].list.Set(kept)
 		if err != nil {
 			return ing, nil, fmt.Errorf("the values of %s: %w", u, err)
@@ -460,7 +460,7 @@ func (b *Builder) valuesIn(ctx context.Context, r store.Request) (inChange, erro
 			return out, err
 		}
 		out.units, out.lists[u] = append(out.units, u), s
-		vs = s.stand(s.live(vs), nil)
+		vs = s.live(vs)
 		kept, aside := s.judge(vs)
 		var hold []store.SetValue
 		for _, v := range vs {

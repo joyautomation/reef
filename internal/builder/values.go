@@ -350,7 +350,7 @@ func (b *Builder) keptAt(ctx context.Context, r store.Request, commit string, un
 		if err != nil {
 			return nil, err
 		}
-		vs = s.stand(s.live(vs), nil)
+		vs = s.live(vs)
 		kept, _ := s.judge(vs)
 		for _, v := range vs {
 			if _, ok := kept[v.ID]; ok {
