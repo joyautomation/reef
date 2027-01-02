@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { ApiError, NoAnswer, type Client } from './api';
 	import { movesOf, alsoText, backKey, aheadLines, atStartText, resultHead, againLines, againOf, applyNowOf, gitFixOf, titleCut, byVia, filedOn, planFiledOn, canApprove, canRevert, cutLinksOf, overrideOf, overrodeText, clip, diffLines, endedText, fileLine, gateByReq, KINDS, latestRound, mergeEvents, NEXT_ROUND, remoteText, runnerText, stopLabel, stopWhat, safeFileUrl, safeHref, screenNotices, sortFlags, startLines, STOPS, lostText, savedText, staysSaid, staysText, revertedText, runsNow, SAVED_LEFT_OUT, undoneText, unitSaid, NO_COPY, withdrawal, NAUT_MOVED, keepTicks, putBackLines, setInitLines, type TickLine, untickedElsewhere, untickedText, undoLines, togetherOf, NOT_RUN_BEFORE } from './card';
-	import { askedBeside, besideText, leftOutOf, type LeftOut, drawingLine, drawingNotes } from './card';
+	import { askedBeside, besideText, leftOutOf, saidBy, type LeftOut, drawingLine, drawingNotes } from './card';
 	import { changeLines, newChecks, newFailed, newTwin, newUnits, reportedState } from './card';
 	import { clean } from './safe';
 	import { endedHolds, rolloutOf, rolloutPlanOf, unheardText } from './rollout';
@@ -199,6 +199,7 @@
 	const useProposals = () => { draft.answers = questions.map((_, i) => draft.answers[i]?.trim() ? draft.answers[i] : PROPOSAL); return act(() => client.answer(d!.id, questions.map((q, i) => ({ q, a: draft.answers[i] })))); };
 
 	const round = $derived(d ? latestRound(d) : undefined);
+	const said = $derived(d ? saidBy(d) : {});
 	const gate = $derived(d ? canApprove(d) : { ok: false });
 	const undos = $derived(d ? undoLines(d) : []);
 	const together = $derived(d ? togetherOf(d) : undefined);
@@ -348,11 +349,12 @@
 	<Asked text={d.text} label="What was asked" startOpen={!!d.via || !!d.from_instance} />
 	{#if d.pickup_text}<Asked text={d.pickup_text} label="What {clean(d.picked_by)} asked, picking it up" />{/if}
 
-	{#if round?.final}
+	{#if said.round?.final}
 		<section aria-label="What the agent says">
-			<h3>Summary</h3><Prose text={round.final.summary} />
-			{#if round.final.assumptions.length}<h3>Assumptions</h3>{#if olderThanSteps(d)}<p class="notice">{olderThanSteps(d)}</p>{/if}{#each round.final.assumptions as a}<Prose text={'- ' + a} />{/each}{/if}
-			{#if round.final.overrides.length}<h3>Overrides</h3>{#each round.final.overrides as a}<Prose text={'- ' + a} />{/each}{/if}
+			<h3>Summary</h3><Prose text={said.round.final.summary} />
+			{#if said.round.final.assumptions.length}<h3>Assumptions</h3>{#if olderThanSteps(d)}<p class="notice">{olderThanSteps(d)}</p>{/if}{#each said.round.final.assumptions as a}<Prose text={'- ' + a} />{/each}{/if}
+			{#if said.round.final.overrides.length}<h3>Overrides</h3>{#each said.round.final.overrides as a}<Prose text={'- ' + a} />{/each}{/if}
+			{#if said.put}<p class="notice">{said.put}</p>{/if}
 		</section>
 	{/if}
 
@@ -382,7 +384,7 @@
 		<section aria-label="Questions">
 			<h3>Questions</h3>
 			{#if round?.questions_background}<Prose text={round.questions_background} />{/if}
-			{@render leftOut(leftOutOf(round))}
+			{@render leftOut(leftOutOf(said.round))}
 			{#each questions as q, i}
 				<label><Prose text={q} /><textarea rows="2" bind:value={draft.answers[i]}></textarea></label>
 			{/each}

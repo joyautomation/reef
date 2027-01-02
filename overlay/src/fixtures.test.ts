@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { leftOutOf, saidBy } from './card';
 import type { LostResponse, Detail, ListResponse, ErrorBody, EventsResponse } from './types';
 
 const fx = <T>(n: string) => JSON.parse(readFileSync(`${__dirname}/../../internal/api/testdata/${n}.json`, 'utf8')) as T;
@@ -45,6 +46,29 @@ describe('fixtures match the overlay types', () => {
 		const r = fx<Detail>('detail_working').rounds[0] as unknown as Record<string, unknown>;
 		expect(r).not.toHaveProperty('ended_at');
 		expect(r).not.toHaveProperty('final');
+	});
+	it('a person\'s values: what the change lacks, what was taken back, and what was approved', () => {
+		const d = fx<Detail>('detail_values'), a = fx<Detail>('detail_values_approved');
+		expect([d.values_state!.open, d.values_state!.aside!.map((x) => x.id)]).toEqual([2, ['alarm/lag-fails/on-delay']]);
+		expect(d.values!.map((v) => [v.over, v.back])).toEqual([['4.4', undefined], ['35', true], [undefined, undefined], [undefined, undefined]]);
+		expect(a.values_state!.open).toBe(0);
+		expect(a.decision!.values!.map((v) => v.value)).toEqual(['4.4', '12s']);
+		expect(a.stands_on![0].values![0].sources![0]).toMatchObject({ from: 'set', by: 'admin', was: '4.2' });
+	});
+	it('what the agent said stays on the card after a round for values, and the card names that round', () => {
+		const d = fx<Detail>('detail_values'), first = d.rounds[0];
+		first.final!.assumptions = ['The pump is a spare.'];
+		first.left_out = ['units/booster-1/x.st'];
+		const s = saidBy(d);
+		expect(s.round!.final!.summary).toMatch(/^The booster holds 4\.2 bar/);
+		expect(s.round!.final!.assumptions).toEqual(['The pump is a spare.']);
+		expect(leftOutOf(s.round)!.names).toEqual(['units/booster-1/x.st']);
+		expect(s.put).toBe('After that, round 2 put the values that a person set into the change.');
+		d.rounds[1].commit = ''; // it still works
+		expect(saidBy(d).put).toBeUndefined();
+		const r = fx<Detail>('detail_review');
+		expect(saidBy(r)).toEqual({ round: r.rounds.at(-1), put: undefined });
+		expect(saidBy({ ...r, rounds: [] })).toEqual({ round: undefined, put: undefined });
 	});
 	it('a queued request says why it will run again', () => {
 		const d = fx<Detail>('detail_queued');
