@@ -303,8 +303,20 @@ test.describe('large programs at 390 px', () => {
 				for (let i = 1; i <= 15; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (dx * i) / 15, y: y0 + (dy * i) / 15 }] }); await page.waitForTimeout(16); }
 				await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 			};
+			// A drag of a ladder or SFC leaves the browser's momentum scroll running, and a tap in
+			// that time only stops it: the browser sends no click. So mark the scroller as moving
+			// until its scrollend. The FBD view pans itself and has no momentum.
+			const scroller = fr.locator('.ldscroll');
+			if (k !== 'fbd') await scroller.evaluate((e: HTMLElement) => {
+				e.addEventListener('scroll', () => { e.dataset.moving = '1'; });
+				e.addEventListener('scrollend', () => { delete e.dataset.moving; });
+			});
+			const atRest = async () => {
+				if (k === 'fbd') await page.waitForTimeout(200);
+				else await expect(scroller).not.toHaveAttribute('data-moving');
+			};
 			let seen = await inView();
-			for (let i = 0; i < 40 && !seen; i++) { await swipe(0, -300); await page.waitForTimeout(200); seen = await inView(); }
+			for (let i = 0; i < 40 && !seen; i++) { await swipe(0, -300); await atRest(); seen = await inView(); }
 			expect(seen, 'the last part never came into view by dragging').toBe(true);
 			if (k === 'fbd') await expect(fr.locator('.svelte-flow__minimap')).toBeHidden(); // no map on a phone
 			await page.screenshot({ path: `${process.env.SHOTS ?? '/tmp'}/card-diagram-large-${k}.png` });
