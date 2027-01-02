@@ -280,7 +280,7 @@ approval and signature counts is as before. A change, a deletion, a rename or a 
 
 | Flag | What |
 |---|---|
-| `agent-says` | a new or changed `from: talk` or `by`: "the agent says that "Ana" said this" |
+| `agent-says` | a new or changed `from: talk` or `by`: "the agent says that "Ana" said this". It is red when the value is another one than before, or gone, and says so. Amber: a new item or value, or one that stayed |
 | `doubt-gone` (red) | an `assumed`, a source in `others` or an `unverified` that is gone, also with its item |
 | `value-moved` (red) | a value that is another one, or gone, for which no new source is named: its `about`, or that of its item, says the same as before, or less, or there is none |
 | `tweak-wider` (red) | a tweak that is a person's now (`by: person`) or a person's whose `set` names another value, and a `min` or `max` that lets more through than before, or than that of the tweak that moved the same value |

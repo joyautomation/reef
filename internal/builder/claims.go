@@ -78,27 +78,31 @@ func claimsOf(was, is []byte, unread []store.Flag) (out []store.Flag) {
 		}
 		return l
 	}
-	said := of(manifest.ClaimSaid)
-	who, one := "people", len(said) > 0 && said[0].By != "" && all[manifest.ClaimSaid] == len(said)
-	for _, c := range said {
-		one = one && c.By == said[0].By
-	}
-	if one {
-		who = inQuotes(said[0].By)
-	}
-	var list []string
-	for _, c := range said {
-		s := shownPath(c.At)
-		switch {
-		case one:
-		case c.By == "":
-			s += " (nobody is named)"
-		default:
-			s += " (" + inQuotes(c.By) + ")"
+	word := func(k manifest.Claim, sev store.Severity, before, after string) {
+		said := of(k)
+		who, one := "people", len(said) > 0 && said[0].By != "" && all[k] == len(said)
+		for _, c := range said {
+			one = one && c.By == said[0].By
 		}
-		list = append(list, s)
+		if one {
+			who = inQuotes(said[0].By)
+		}
+		var list []string
+		for _, c := range said {
+			s := shownPath(c.At)
+			switch {
+			case one:
+			case c.By == "":
+				s += " (nobody is named)"
+			default:
+				s += " (" + inQuotes(c.By) + ")"
+			}
+			list = append(list, s)
+		}
+		add(store.FlagAgentSays, sev, before+who+after, list, all[k])
 	}
-	add(store.FlagAgentSays, store.Amber, "the agent says that "+who+" said this, and Reef has no message or click of theirs for it: ", list, all[manifest.ClaimSaid])
+	word(manifest.ClaimSaidOther, store.Red, "a value changed, and the agent says that ", " said so. Reef has no message or click of theirs for it: ")
+	word(manifest.ClaimSaid, store.Amber, "the agent says that ", " said this, and Reef has no message or click of theirs for it: ")
 	add(store.FlagDoubtGone, store.Red, "the design doubts this no longer, and Reef has no person's confirmation of it: ", plain(manifest.ClaimSettled), all[manifest.ClaimSettled])
 	add(store.FlagValueMoved, store.Red, "a value changed, and the design names no new source for it: ", plain(manifest.ClaimMoved), all[manifest.ClaimMoved])
 	add(store.FlagTweakWider, store.Red, "a tweak is a person's now, moves another value or lets more through, and Reef has no message or click of a person's for it: ", plain(manifest.ClaimTweak), all[manifest.ClaimTweak])

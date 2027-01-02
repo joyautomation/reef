@@ -40,6 +40,17 @@ func TestClaims(t *testing.T) {
 		"another talk":               {[]string{`".": {from: talk, ref: r-1`, `".": {from: talk, ref: r-2`}, []string{"said devices.node1.about.. Ana"}},
 		"a new device with a word":   {[]string{"  sw1: {kind", "  new: {kind: server, in: p, about: {in: {from: talk, by: Bo}}}\n  sw1: {kind"}, []string{"said devices.new.about.in Bo"}},
 		"a source that is a talk":    {[]string{"ref: a.pdf}]", "ref: a.pdf}, {value: 7m, from: talk}]"}, []string{"said units.well.about.may-stop-for.others[1]"}},
+		// said of a value that is another one
+		"a value and a person for it":          {[]string{"sw1: {kind: switch, in: p}", "sw1: {kind: switch, in: q, about: {in: {from: talk, by: Bo}}}"}, []string{"said-other devices.sw1.about.in Bo"}},
+		"and nobody named":                     {[]string{"10.20.0.0/24", "10.21.0.0/24", "{from: document, ref: plan.pdf}", "{from: talk}"}, []string{"said-other networks.control.about.cidr"}},
+		"a person for the other value":         {[]string{"sw1: {kind: switch, in: p}", "sw1: {kind: switch, in: q, about: {in: {from: document, ref: a}, kind: {from: talk, by: Bo}}}"}, []string{"said devices.sw1.about.kind Bo"}},
+		"a person for the whole item":          {[]string{"sw1: {kind: switch, in: p}", "sw1: {kind: switch, in: q, about: {\".\": {from: talk, by: Bo}}}"}, []string{"said-other devices.sw1.about.. Bo"}},
+		"and another source for that value":    {[]string{"sw1: {kind: switch, in: p}", "sw1: {kind: switch, in: q, about: {\".\": {from: talk, by: Bo}, in: {from: document, ref: a}}}"}, []string{"said devices.sw1.about.. Bo"}},
+		"a value that is gone, by a person":    {[]string{"kind: uplink, vlan: 20}", "kind: uplink, about: {\".\": {from: talk, by: Bo}}}"}, []string{"said-other links[0].about.. Bo"}},
+		"a value that is new, by a person":     {[]string{"sw1: {kind: switch, in: p}", "sw1: {kind: switch, in: p, label: x, about: {label: {from: talk, by: Bo}}}"}, []string{"said devices.sw1.about.label Bo"}},
+		"a part of a value":                    {[]string{"sw1: {kind: switch, in: p}", "sw1: {kind: switch, in: p, addr: {a: 1}}"}, nil},
+		"a new device beside one that moved":   {[]string{"  sw1: {kind: switch, in: p}", "  new: {kind: server, in: p, about: {in: {from: talk, by: Bo}}}\n  sw1: {kind: switch, in: q, about: {in: {from: document, ref: a}}}"}, []string{"said devices.new.about.in Bo"}},
+		"another source that a person brought": {[]string{"10.20.0.0/24", "10.21.0.0/24", "ref: plan.pdf}", "ref: new.pdf, by: Bo}"}, []string{"said-other networks.control.about.cidr Bo"}},
 		// settled
 		"assumed is gone":             {[]string{`{from: agent, assumed: "a usual one"}`, "{from: standard, ref: 'joy: x'}"}, []string{"settled networks.control.about.vlan assumed"}},
 		"assumed is blank":            {[]string{`assumed: "a usual one"`, `assumed: " "`}, []string{"settled networks.control.about.vlan assumed"}},
@@ -70,8 +81,8 @@ func TestClaims(t *testing.T) {
 		"its about has less":             {[]string{"10.20.0.0/24", "10.21.0.0/24", ", ref: plan.pdf", ""}, []string{"moved networks.control.cidr"}},
 		"its about is the item's":        {[]string{"10.20.0.0/24", "10.21.0.0/24", "about: {cidr: {from: document, ref: plan.pdf}", "about: {\".\": {from: document, ref: new.pdf}"}, []string{"moved networks.control.cidr"}},
 		"its about is another value's":   {[]string{"10.20.0.0/24", "10.21.0.0/24, label: x", "about: {cidr:", "about: {label:"}, []string{"moved networks.control.cidr"}},
-		"the item's about has less":      {[]string{"in: p, about: {\".\": {from: talk, ref: r-1, by: Ana}}", "in: q, about: {\".\": {from: talk, ref: r-1}}"}, []string{"moved devices.node1.in", "said devices.node1.about.."}},
-		"a copy of the item's source":    {[]string{"in: p, about: {\".\": {from: talk, ref: r-1, by: Ana}}", "in: q, about: {\".\": {from: talk, ref: r-1, by: Ana}, in: {from: talk, ref: r-1, by: Ana}}"}, []string{"moved devices.node1.in", "said devices.node1.about.in Ana"}},
+		"the item's about has less":      {[]string{"in: p, about: {\".\": {from: talk, ref: r-1, by: Ana}}", "in: q, about: {\".\": {from: talk, ref: r-1}}"}, []string{"moved devices.node1.in", "said-other devices.node1.about.."}},
+		"a copy of the item's source":    {[]string{"in: p, about: {\".\": {from: talk, ref: r-1, by: Ana}}", "in: q, about: {\".\": {from: talk, ref: r-1, by: Ana}, in: {from: talk, ref: r-1, by: Ana}}"}, []string{"moved devices.node1.in", "said-other devices.node1.about.in Ana"}},
 		"only another source that isn't": {[]string{"stop-for: 10m, about", "stop-for: 20m, about", "ref: a.pdf}]", "ref: a.pdf}, {value: 7m, from: document, ref: b.pdf}]"}, []string{"moved units.well.may-stop-for"}},
 		"the item has a new source":      {[]string{"in: p, about: {\".\": {from: talk, ref: r-1, by: Ana}}", "in: q, about: {\".\": {from: document, ref: a.pdf}}"}, nil},
 		"status for unverified":          {[]string{`unverified: "nobody looked"`, "status: existing"}, []string{"settled places.q unverified"}},
@@ -118,6 +129,26 @@ func TestClaims(t *testing.T) {
 		}
 		if !slices.Equal(said, c.want) || n != len(c.want) {
 			t.Errorf("%s:\n got %q (%d)\nwant %q", name, said, n, c.want)
+		}
+	}
+}
+
+// A value deep in an item, in a list or added to a value: what speaks of it is found by the path that `about` has.
+func TestWhatIsSaidOfAValueWithin(t *testing.T) {
+	const was = "devices: {d: {in: p, addr: {x: 1, l: [{mac: a}, {mac: b}]}, ports: [1, 2]}}\n"
+	for name, c := range map[string]struct{ is, want string }{
+		"a part":                {"addr: {x: 2, l: [{mac: a}, {mac: b}]}, ports: [1, 2], about: {addr.x: {by: Bo}}", "said-other addr.x"},
+		"in a list":             {"addr: {x: 1, l: [{mac: a}, {mac: c}]}, ports: [1, 2], about: {'addr.l[1].mac': {by: Bo}}", "said-other addr.l[1].mac"},
+		"the other in the list": {"addr: {x: 1, l: [{mac: a}, {mac: c}]}, ports: [1, 2], about: {'addr.l[1].mac': {ref: a}, 'addr.l[0].mac': {by: Bo}}", "said addr.l[0].mac"},
+		"a list of values":      {"addr: {x: 1, l: [{mac: a}, {mac: b}]}, ports: [1, 3], about: {ports: {by: Bo}}", "said-other ports"},
+		"a longer list":         {"addr: {x: 1, l: [{mac: a}, {mac: b}]}, ports: [1, 2, 3], about: {ports: {by: Bo}}", "said-other ports"},
+		"added to a value":      {"addr: {x: 1, y: 2, l: [{mac: a}, {mac: b}]}, ports: [1, 2], about: {addr: {by: Bo}}", "said-other addr"},
+		"and with its own":      {"addr: {x: 1, y: 2, l: [{mac: a}, {mac: b}]}, ports: [1, 2], about: {addr: {by: Bo}, addr.y: {ref: a}}", "said addr"},
+		"none of it":            {"addr: {x: 1, l: [{mac: a}, {mac: b}]}, ports: [1, 2], about: {addr: {by: Bo}}", "said addr"},
+	} {
+		got, _, err := Claims([]byte(was), []byte("devices: {d: {in: p, "+c.is+"}}\n"), 20)
+		if kind, at, _ := strings.Cut(c.want, " "); err != nil || len(got) != 1 || string(got[0].Claim) != kind || got[0].At != "devices.d.about."+at || got[0].By != "Bo" {
+			t.Errorf("%s: %+v %v", name, got, err)
 		}
 	}
 }

@@ -21,6 +21,8 @@ type Claim string
 const (
 	// ClaimSaid: a value is said to be a person's word (`from: talk`, or `by`), and wasn't before, or as another's.
 	ClaimSaid Claim = "said"
+	// ClaimSaidOther: as ClaimSaid, and the value is another one than before, or gone.
+	ClaimSaidOther Claim = "said-other"
 	// ClaimSettled: an `assumed`, a source in `others` or an `unverified` is gone.
 	ClaimSettled Claim = "settled"
 	// ClaimMoved: a value is another one or gone, and the design names no new source for it: its `about` says the same as
@@ -36,7 +38,7 @@ type Claimed struct {
 	Claim Claim
 	At    string // the path in site.yaml
 	What  string // the word that is gone, what of a tweak is another, or that a value is "gone"
-	By    string // for ClaimSaid: who is named, "" for nobody
+	By    string // for ClaimSaid and ClaimSaidOther: who is named, "" for nobody
 }
 
 // maxClaimPath is how long a path in a Claimed gets.
@@ -254,7 +256,7 @@ func (c *claims) sections(a, b *yaml.Node) {
 		if c.val(a, s) != nil && c.sum(c.val(a, s)) == c.sum(c.val(b, s)) {
 			continue
 		}
-		was := make([]*yaml.Node, len(now))
+		was, other := make([]*yaml.Node, len(now)), make([]map[string]bool, len(now))
 		for n, i := range pairs(old, now) {
 			is := claimItem{at: old[n].at}
 			if i >= 0 {
@@ -262,12 +264,12 @@ func (c *claims) sections(a, b *yaml.Node) {
 			}
 			c.settled(top.then(is.at), old[n].node, is.node, has[s])
 			if i >= 0 && has[s] {
-				c.moved(top.then(is.at), old[n].node, is.node)
+				other[i] = c.moved(top.then(is.at), old[n].node, is.node)
 			}
 		}
 		if has[s] {
 			for i := range now {
-				c.saidNew(top.then(now[i].at), was[i], now[i].node)
+				c.saidNew(top.then(now[i].at), was[i], now[i].node, other[i])
 			}
 		}
 	}
@@ -308,8 +310,9 @@ func (c *claims) settled(at *steps, was, is *yaml.Node, about bool) {
 	}
 }
 
-// saidNew finds the values that are said to be a person's word and weren't before.
-func (c *claims) saidNew(at *steps, was, is *yaml.Node) {
+// saidNew finds the values that are said to be a person's word and weren't before. other has the keys of its `about`
+// whose value is another one now (moved).
+func (c *claims) saidNew(at *steps, was, is *yaml.Node, other map[string]bool) {
 	before := c.val(was, "about")
 	for _, f := range c.x.of(c.val(is, "about")) {
 		p, old := at.then("about").then(f.key), c.val(before, f.key)
@@ -319,7 +322,9 @@ func (c *claims) saidNew(at *steps, was, is *yaml.Node) {
 			for _, k := range []string{"from", "by", "ref"} {
 				same = same && text(c.val(old, k)) == text(c.val(f.val, k))
 			}
-			if !same {
+			if !same && other[f.key] {
+				c.add(ClaimSaidOther, p, "", by)
+			} else if !same {
 				c.add(ClaimSaid, p, "", by)
 			}
 		}
@@ -353,7 +358,11 @@ func (c *claims) says(old, now *yaml.Node) bool {
 
 // moved finds the values that are others now and for which the change names no new source. A value without an `about` of
 // its own goes by that of the whole item. One that had its own and lost it goes by nothing.
-func (c *claims) moved(at *steps, was, is *yaml.Node) {
+//
+// other has each key of the new `about` that speaks of a value that is another one or gone, whatever its source is.
+// A value that is added to an item is none; one that is added within a value that has such a key is.
+func (c *claims) moved(at *steps, was, is *yaml.Node) (other map[string]bool) {
+	other = map[string]bool{}
 	a, b := c.val(was, "about"), c.val(is, "about")
 	// told says whether something new is said of the value at path, when up says so of what it is in.
 	told := func(path string, up bool) bool {
@@ -374,13 +383,17 @@ func (c *claims) moved(at *steps, was, is *yaml.Node) {
 		}
 		return old == nil && up
 	}
-	var walk func(at *steps, path string, x, y *yaml.Node, up bool)
-	walk = func(at *steps, path string, x, y *yaml.Node, up bool) {
+	own := func(path string) bool { return path != "" && len(path) <= maxPath && c.val(b, path) != nil }
+	var walk func(at *steps, path string, x, y *yaml.Node, up bool, by string) // by is the key that speaks of it
+	walk = func(at *steps, path string, x, y *yaml.Node, up bool, by string) {
 		x, y = real(x), real(y)
 		if x == nil || y != nil && c.sum(x) == c.sum(y) {
 			return
 		}
 		up = told(path, up)
+		if own(path) {
+			by = path
+		}
 		join := func(key string) string { // over maxPath no `about` can name it
 			if len(path) > maxPath || len(key) > maxPath {
 				return strings.Repeat("x", maxPath+1)
@@ -392,6 +405,16 @@ func (c *claims) moved(at *steps, was, is *yaml.Node) {
 		}
 		maps := y != nil && x.Kind == yaml.MappingNode && y.Kind == yaml.MappingNode
 		lists := y != nil && x.Kind == yaml.SequenceNode && y.Kind == yaml.SequenceNode && !(isValue(x) && isValue(y)) && len(x.Content) == len(y.Content)
+		if !maps && !lists {
+			other[by] = true
+		}
+		if maps && by != "." {
+			for _, f := range c.x.of(y) {
+				if c.val(x, f.key) == nil && !own(join(f.key)) {
+					other[by] = true
+				}
+			}
+		}
 		if !up && !maps && !lists {
 			what := ""
 			if y == nil {
@@ -405,7 +428,7 @@ func (c *claims) moved(at *steps, was, is *yaml.Node) {
 			if path == "" && itemWords[f.key] {
 				continue
 			}
-			walk(at.then(f.key), join(f.key), f.val, c.val(y, f.key), up)
+			walk(at.then(f.key), join(f.key), f.val, c.val(y, f.key), up, by)
 		}
 		if x.Kind == yaml.SequenceNode {
 			for i, v := range x.Content {
@@ -414,11 +437,12 @@ func (c *claims) moved(at *steps, was, is *yaml.Node) {
 					w = y.Content[i]
 				}
 				n := "[" + strconv.Itoa(i) + "]"
-				walk(at.then(n), join(n), v, w, up)
+				walk(at.then(n), join(n), v, w, up, by)
 			}
 		}
 	}
-	walk(at, "", was, is, c.says(c.val(a, "."), c.val(b, ".")))
+	walk(at, "", was, is, c.says(c.val(a, "."), c.val(b, ".")), ".")
+	return other
 }
 
 // tweaks finds the tweaks that are said to be a person's and weren't, and the limits that let more through.
