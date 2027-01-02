@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 
 	"github.com/joyautomation/reef/internal/api"
@@ -18,6 +19,7 @@ import (
 const (
 	whyValuesFailed = "Reef couldn't put the values that a person set into the change, and its log says why. This is the change without them. Take them back, or try again"
 	whyValuesCut    = "Reef ended several times while it put the values that a person set into the change. This is the change without them. Take them back, or try again"
+	whyValuesCheck  = "Reef couldn't run the checks with the values that a person set in the change, and its log says why. This is the change without them. Take them back, or try again"
 	whyNoValues     = "no value was left to put into the change, so it is as it was"
 )
 
@@ -159,6 +161,9 @@ func (b *Builder) writeValues(ctx context.Context, r store.Request, prev map[str
 	}
 	return ing, func(x *store.Request) {
 		vs := slices.Clone(x.Values)
+		if ing.Commit != parent {
+			x.Latest().ValuesBack = &store.ValuesBack{Flags: slices.Clone(r.Flags), Commit: parent, Had: hadTheirs(vs, in.lists)}
+		}
 		for u := range wrote {
 			theirs := in.lists[u].stand(valuesOf(*x, u), prev[u])
 			for i, v := range vs {
@@ -223,8 +228,14 @@ func (b *Builder) valuesOnTop(ctx context.Context, r store.Request, ing Ingested
 	if top.Commit == "" || top.Commit == ing.Commit {
 		return ing, land, nil
 	}
+	alones, lands := ing.Tree, land
 	ing.Commit, ing.Tree = top.Commit, top.Tree
-	return ing, land, nil
+	return ing, func(x *store.Request) {
+		lands(x)
+		if v := x.Latest().ValuesBack; v != nil {
+			v.Tree = alones
+		}
+	}, nil
 }
 
 // valuesAsBefore is that for a round for the drawing, which can be taken out again with its commit. It puts in no
@@ -256,6 +267,105 @@ func (b *Builder) valuesAsBefore(ctx context.Context, r store.Request, prev map[
 		return Ingested{}, nil
 	}
 	return b.WS.Replace(ctx, r.ID, lastCommit(r), files)
+}
+
+// hadTheirs are those of vs of which the files in lists have a number of the person's already, with that in Over.
+func hadTheirs(vs []store.SetValue, lists map[string]*settable) (out []store.SetValue) {
+	for _, v := range vs {
+		if s := lists[v.Unit]; s != nil {
+			if now, ok := s.list.Find(v.ID); ok && isOf(v, now.Now) && now.Now != v.Was.Value {
+				v.Over = now.Now
+				out = append(out, v)
+			}
+		}
+	}
+	return out
+}
+
+// unland is now, the values as they are, once the commit that they went into is gone. had is hadTheirs of the one
+// that is left: what a person wants stays as it is, and only how it stands to the files is another.
+func unland(had, now []store.SetValue) (out []store.SetValue) {
+	over := func(v store.SetValue) string {
+		for _, h := range had {
+			if h.Unit == v.Unit && h.ID == v.ID {
+				return h.Over
+			}
+		}
+		return ""
+	}
+	for _, v := range now {
+		if v.Over = over(v); v.Back && v.Over == "" {
+			continue // the change has nothing of theirs to take out
+		}
+		out = append(out, v)
+	}
+	for _, h := range had {
+		if !slices.ContainsFunc(now, func(v store.SetValue) bool { return v.Unit == h.Unit && v.ID == h.ID }) {
+			h.Value, h.Back, h.Agent = h.Was.Value, true, ""
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// dropValues takes the commit with a person's values out of r, whose checks can't be run with it: the change from before
+// it has a result of its own and is back in review, and an agent's own change is checked alone. False: there is no such commit.
+func (b *Builder) dropValues(ctx context.Context, r store.Request) (bool, error) {
+	l := r.Latest()
+	if l == nil {
+		return false, nil
+	}
+	if len(l.Gate) > 0 { // the checks of the change as it was, once more: that result stands
+		if !flagged(r.Flags, store.FlagValuesOut) {
+			return false, nil
+		}
+		_, err := b.Store.Transition(r.ID, store.Review, store.From(store.Gating, func(*store.Request) error { return nil }))
+		return err == nil, err
+	}
+	to := l.ValuesBack
+	if to == nil {
+		return false, nil
+	}
+	if err := b.WS.Back(ctx, r.ID, to.Commit); err != nil {
+		b.Logf("builder: %s: back to the change without the values: %v", r.ID, err) // the next round sets the branch anew
+	}
+	out := store.Flag{Kind: store.FlagValuesOut, Severity: store.Amber, Detail: whyValuesCheck}
+	same := func(x *store.Request) error {
+		if m := x.Latest(); m == nil || m.N != l.N || m.Commit != l.Commit {
+			return &store.WrongStateError{State: x.Shown(), Why: "its checks are of another round now"}
+		}
+		x.Values, x.Interrupted = unland(to.Had, x.Values), 0
+		return nil
+	}
+	if l.Kind != store.RoundValues {
+		_, err := b.Store.Update(r.ID, func(x *store.Request) error {
+			if x.State != store.Gating {
+				return &store.WrongStateError{State: x.Shown(), Why: "not in its checks"}
+			}
+			if err := same(x); err != nil {
+				return err
+			}
+			m := x.Latest()
+			m.Commit, m.Tree, m.ValuesBack = to.Commit, to.Tree, nil
+			x.Flags = addFlag(x.Flags, out)
+			return nil
+		})
+		b.Wake()
+		return err == nil, err
+	}
+	_, err := b.Store.Transition(r.ID, store.Review, store.From(store.Gating, func(x *store.Request) error {
+		if err := same(x); err != nil {
+			return err
+		}
+		x.Rounds = x.Rounds[:len(x.Rounds)-1]
+		x.Flags = addFlag(slices.Clone(to.Flags), out)
+		return nil
+	}))
+	if err != nil {
+		return false, err
+	}
+	// The next round gets its number.
+	return true, os.RemoveAll(b.roundDir(r.ID, l.N))
 }
 
 // valuesOut ends that round without a commit. The change before it goes through its checks once more, as a request
@@ -326,7 +436,8 @@ type inChange struct {
 	open  []store.SetValue // they hold, and the files say something else
 	in    []keptValue      // the files have them
 	aside []api.AsideName
-	over  string // why a card can't show them all, or ""
+	still []store.SetValue // aside, and the files have the person's number all the same
+	over  string           // why a card can't show them all, or ""
 }
 
 func (b *Builder) valuesIn(ctx context.Context, r store.Request) (inChange, error) {
@@ -355,7 +466,12 @@ func (b *Builder) valuesIn(ctx context.Context, r store.Request) (inChange, erro
 		for _, v := range vs {
 			text, ok := kept[v.ID]
 			if !ok {
-				out.aside = append(out.aside, api.AsideName{Unit: u, ID: v.ID, Why: aside[v.ID]})
+				why, still := s.asideWhy(v, aside[v.ID])
+				out.aside = append(out.aside, api.AsideName{Unit: u, ID: v.ID, Why: why})
+				if still {
+					v.Aside = why
+					out.still = append(out.still, v)
+				}
 				continue
 			}
 			hold = append(hold, v)
@@ -428,7 +544,7 @@ func (b *Builder) approvesValues(ctx context.Context, r store.Request) ([]store.
 	for _, v := range in.in {
 		has = append(has, v.SetValue)
 	}
-	return has, nil
+	return append(has, in.still...), nil
 }
 
 // valuesMoved says what of the values that the approval of r stands for isn't in the files at commit, which is the
@@ -451,6 +567,9 @@ func (b *Builder) valuesMoved(ctx context.Context, r store.Request, base, commit
 	}
 	if r.Decision != nil {
 		for _, v := range r.Decision.Values {
+			if v.Aside != "" {
+				continue // it didn't fit when it was approved
+			}
 			if !slices.ContainsFunc(in.in, func(k keptValue) bool { return k.Unit == v.Unit && k.ID == v.ID && k.Value == v.Value }) {
 				return "a value that a person set doesn't fit it any more: " + inQuotesTo(v.ID, maxStandsName) + " of " + v.Unit, nil
 			}

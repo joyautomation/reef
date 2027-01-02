@@ -138,6 +138,16 @@ func (s *settable) judge(vs []store.SetValue) (kept map[string]string, aside map
 	return kept, aside
 }
 
+// asideWhy is why with what the files still have of v, a value that is aside, and whether that is the person's number:
+// it goes to main with the change then, and nobody may take the reason for its end.
+func (s *settable) asideWhy(v store.SetValue, why string) (string, bool) {
+	now, ok := s.list.Find(v.ID)
+	if !ok || !isOf(v, now.Now) || now.Now == v.Was.Value {
+		return why, false
+	}
+	return why + ". The change still has " + now.Now + ", the number that the person set", true
+}
+
 func isInit(id string) int {
 	if strings.HasSuffix(id, "/init") {
 		return 1
@@ -580,6 +590,7 @@ func valuesView(r store.Request, units []string, unit, commit string, s *settabl
 	for _, v := range vs {
 		theirs[v.ID] = v
 		if why := aside[v.ID]; why != "" {
+			why, _ = s.asideWhy(v, why)
 			out.Aside = append(out.Aside, api.AsideValue{ID: v.ID, PersonValue: personValue(v), Why: why})
 		}
 	}

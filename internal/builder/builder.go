@@ -961,6 +961,18 @@ func (b *Builder) giveUp(r store.Request, err error) {
 		b.mu.Unlock()
 		return
 	}
+	if cur.State == store.Gating {
+		done, err := b.dropValues(ctx, cur)
+		if err != nil {
+			b.Logf("builder: %s: giving up: %v", r.ID, err)
+		}
+		if done {
+			b.mu.Lock()
+			delete(b.errs, r.ID)
+			b.mu.Unlock()
+			return
+		}
+	}
 	reason := fmt.Sprintf("builder error: the step failed %d times", MaxErrors)
 	switch cur.State {
 	case store.Applying:
@@ -2215,7 +2227,7 @@ func (b *Builder) runGate(ctx context.Context, r, was store.Request) (_ gateRun,
 	}
 	changed := pathsOf(diffs)
 	units := Units(changed)
-	b.keepPlace(r.ID, r.State == store.Gating && (l.Kind == store.RoundValues || flagged(r.Flags, store.FlagValuesOut)))
+	b.keepPlace(r.ID, r.State == store.Gating && (l.Kind == store.RoundValues || flagged(r.Flags, store.FlagValuesOut) && len(l.Gate) > 0))
 	b.stopTwin(r.ID)
 	dir := filepath.Join(b.State, "export", r.ID, strconv.Itoa(l.N))
 	if err := os.RemoveAll(filepath.Join(b.State, "export", r.ID)); err != nil {

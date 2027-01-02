@@ -352,3 +352,141 @@ func TestSameValue(t *testing.T) {
 		}
 	}
 }
+
+// noGate fails each run with an error of Reef's own, as often as n says.
+type noGate struct {
+	Gate
+	n int
+}
+
+func (g *noGate) Run(ctx context.Context, s GateSpec) ([]store.GateStep, error) {
+	if g.n > 0 {
+		g.n--
+		return nil, errors.New("no room")
+	}
+	return g.Gate.Run(ctx, s)
+}
+
+// Checks that can't be run with the values leave the change as it was, and each value as the person wants it.
+func TestChecksThatCantRunWithValues(t *testing.T) {
+	e, s, id, _ := valuesEnv(t)
+	mustSet(t, e, s, id, levelSP, "62.5", levelMax, "90")
+	puts(t, e, s, id)
+	before := e.get(id)
+	mustSet(t, e, s, id, levelSP, "null", levelMax, "80", high, "9s")
+	putIn(t, e, s, id)
+	gate := e.b.Gate
+	e.b.Gate = &noGate{gate, MaxErrors}
+	for i := range MaxErrors {
+		e.b.Step(e.ctx) //nolint:errcheck // it says what failed
+		if i == 0 {
+			if e.want(id, store.Gating); e.manifest(id) != in("max: 100", "max: 80", "5s", "9s") {
+				t.Fatal(e.manifest(id))
+			}
+			mustSet(t, e, s, id, high, "null", pump, "4") // meanwhile
+		}
+	}
+	r := e.want(id, store.Review)
+	if len(r.Rounds) != 2 || lastCommit(r) != lastCommit(before) || !flagged(r.Flags, store.FlagValuesOut) || len(r.Latest().Gate) == 0 ||
+		!slices.Contains(e.ws.back, id+" "+lastCommit(before)) {
+		t.Fatalf("%+v %+v", r.Rounds, r.Flags)
+	}
+	l := list(t, e, s, id)
+	if v := valueOf(l, levelSP); v.Set == nil || !v.Set.Back || !v.Set.Open || v.Set.Value != "50.0" {
+		t.Errorf("one that was taken back: %+v", v.Set)
+	}
+	if v := valueOf(l, levelMax); v.Set == nil || v.Set.Value != "80" || !v.Set.Open || v.Set.Was != "100" {
+		t.Errorf("another number: %+v", v.Set)
+	}
+	if v := valueOf(l, pump); v.Set == nil || v.Set.Value != "4" || !v.Set.Open || valueOf(l, high).Set != nil {
+		t.Errorf("what was said meanwhile: %+v %+v", v.Set, valueOf(l, high).Set)
+	}
+	if err := approves(e, s, id); code(err) != api.CodeWrongState {
+		t.Errorf("%v", err)
+	}
+	r = puts(t, e, s, id)
+	if e.manifest(id) != in("max: 100", "max: 80", "init: 3", "init: 4") || flagged(r.Flags, store.FlagValuesOut) || len(r.Values) != 2 {
+		t.Errorf("%s %+v", e.manifest(id), r.Values)
+	}
+	if d, err := s.Get(e.ctx, front, id); err != nil || d.Rounds[len(d.Rounds)-1].ValuesBack != nil {
+		t.Errorf("it is shown: %v", err)
+	}
+	// Nothing to put in, and then the checks of the change as it was can't run either: their result stands.
+	mustSet(t, e, s, id, high, "9s")
+	putIn(t, e, s, id)
+	mustSet(t, e, s, id, high, "null")
+	e.b.Gate = &noGate{gate, MaxErrors}
+	for range MaxErrors {
+		e.b.Step(e.ctx) //nolint:errcheck // it says what failed
+	}
+	e.b.Gate = gate
+	if r = e.want(id, store.Review); len(r.Rounds) != 3 || len(r.Latest().Gate) == 0 || !flagged(r.Flags, store.FlagValuesOut) {
+		t.Errorf("%+v %+v", r.Rounds, r.Flags)
+	}
+	if err := approves(e, s, id); err != nil {
+		t.Error(err)
+	}
+}
+
+// The same after an agent's round: its own change is checked alone, and isn't lost for the values.
+func TestChecksThatCantRunWithValuesOnTop(t *testing.T) {
+	e, s, id, put := valuesEnv(t)
+	mustSet(t, e, s, id, levelSP, "62.5")
+	puts(t, e, s, id)
+	put(in("50.0", "55.0"))
+	e.comment(id, "55")
+	e.upload()
+	gate := e.b.Gate
+	e.b.Gate = &noGate{gate, MaxErrors}
+	for range MaxErrors {
+		e.b.Step(e.ctx) //nolint:errcheck // it says what failed
+	}
+	r := e.want(id, store.Gating)
+	if l := r.Latest(); len(r.Rounds) != 3 || l.Tree != treeOf(e.ws.commits[l.Commit].files) || e.manifest(id) != in("50.0", "55.0") {
+		t.Fatalf("%+v %s", r.Rounds, e.manifest(id))
+	}
+	e.steps()
+	r = e.want(id, store.Review)
+	if v := valueOf(list(t, e, s, id), levelSP); v.Proposed != "55.0" || !v.Set.Open || v.Set.Value != "62.5" || !flagged(r.Flags, store.FlagValuesOut) {
+		t.Errorf("%+v %+v", v, v.Set)
+	}
+	puts(t, e, s, id)
+	if err := approves(e, s, id); err != nil || e.manifest(id) != in("50.0", "62.5") {
+		t.Errorf("%v %s", err, e.manifest(id))
+	}
+}
+
+// One that is aside, and the agent kept the number: that goes to main, so the card and the record say it.
+func TestAsideButInTheFiles(t *testing.T) {
+	e, s, id, put := valuesEnv(t)
+	mustSet(t, e, s, id, levelSP, "62.5", high, "9s")
+	puts(t, e, s, id)
+	put(in("50.0", "62.5", `unit: "%"`, "unit: m", "tag: Level,", "tag: Flow,")) // the delay is the agent's own
+	e.comment(id, "in meters")
+	e.step()
+	e.want(id, store.Review)
+	const still = `its unit is "m" now, and it was "%". The change still has 62.5, the number that the person set`
+	d, err := s.Get(e.ctx, front, id)
+	if err != nil || d.ValuesState.Open != 0 || len(d.ValuesState.Aside) != 2 {
+		t.Fatalf("%+v %v", d.ValuesState, err)
+	}
+	for _, a := range d.ValuesState.Aside {
+		if a.ID == levelSP && a.Why != still || a.ID == high && strings.Contains(a.Why, "still") {
+			t.Errorf("%+v", a)
+		}
+	}
+	if l := list(t, e, s, id); !slices.ContainsFunc(l.Aside, func(a api.AsideValue) bool { return a.ID == levelSP && a.Why == still }) {
+		t.Errorf("%+v", l.Aside)
+	}
+	if err := approves(e, s, id); err != nil {
+		t.Fatal(err)
+	}
+	if vs := e.get(id).Decision.Values; len(vs) != 1 || vs[0].ID != levelSP || vs[0].Value != "62.5" || vs[0].Aside != still {
+		t.Errorf("%+v", vs)
+	}
+	e.ws.commitOnMain(map[string]string{"units/lift/programs/main.st": "PROGRAM other END_PROGRAM\n"})
+	e.step()
+	if r := e.want(id, store.Applied); !strings.Contains(string(Record(r)), "The change still has 62.5") {
+		t.Error("the record lacks it")
+	}
+}

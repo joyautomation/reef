@@ -215,7 +215,7 @@ export interface PlanView {
 	next?: number; again?: boolean; why?: string;
 }
 /** a value that a person set, and what the unit's files said of it then */
-export interface SetValue { unit: string; id: string; value: string; by: string; at: string; was: { value: string; type: string; unit?: string; min?: number; max?: number; tag?: string }; /** another one of theirs that the change had when they set this */ over?: string; /** they took it back, and value is what goes in its place */ back?: boolean; /** what the agent wrote after they set this: its proposal, and theirs went over it */ agent?: string }
+export interface SetValue { unit: string; id: string; value: string; by: string; at: string; was: { value: string; type: string; unit?: string; min?: number; max?: number; tag?: string }; /** another one of theirs that the change had when they set this */ over?: string; /** they took it back, and value is what goes in its place */ back?: boolean; /** what the agent wrote after they set this: its proposal, and theirs went over it */ agent?: string; /** in a decision only: why it doesn't fit the change any more, whose files still have the number */ aside?: string }
 export interface Detail {
 	/** those that a person set on the change, also the ones that don't fit it any more: only GET value-list tells them apart */
 	values?: SetValue[]; values_version?: number;

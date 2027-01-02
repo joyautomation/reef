@@ -312,7 +312,7 @@ func TestFixturesCoverEveryField(t *testing.T) {
 			delete(want, k)
 		}
 		for k := range want {
-			if strings.HasPrefix(k, "rounds[].drawing_back") { // the store's alone, scrubbed whole
+			if strings.HasPrefix(k, "rounds[].drawing_back") || strings.HasPrefix(k, "rounds[].values_back") || k == "values[].aside" { // the store's alone, scrubbed whole; aside is a decision's
 				continue
 			}
 			if !got[diffKinds.ReplaceAllString(k, "diff.*")] {

@@ -484,7 +484,7 @@ func (w *memWS) Replace(ctx context.Context, id, parent string, files map[string
 	}
 	ing := Ingested{Commit: parent, Tree: treeOf(next), Changed: diffPaths(pc.files, next)}
 	if len(ing.Changed) > 0 {
-		ing.Commit = w.put(parent, next, "values of "+id, nil)
+		ing.Commit = w.put(parent, next, "round", nil) // rebased walks over it
 	}
 	return ing, nil
 }
