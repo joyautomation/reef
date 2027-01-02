@@ -500,7 +500,7 @@ func TestALookThatIsSlow(t *testing.T) {
 			t.Errorf("%+v, want %q and not %q", no, has, not)
 		}
 	}
-	says(false, "doesn't answer", "pid")
+	says(false, "isn't over. It goes on", "pid")
 	for pid := range 3 { // it is long under way, and came to this one just now
 		at.Store(&spot{pid + 5, time.Now()})
 		says(false, fmt.Sprintf("at pid %d now", pid+5), "end it")

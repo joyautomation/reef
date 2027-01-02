@@ -147,7 +147,7 @@ func (h *NautHost) look(unit string) error {
 		s := l.Load()
 		switch {
 		case s == nil:
-			return cantLook("the look at the processes of this machine isn't over: %s doesn't answer. It is tried again", procAt)
+			return cantLook("the look at the processes of this machine isn't over. It goes on")
 		case time.Since(s.since) < lookLimit: // the next one may be where it is a moment later: nothing is wrong with this one
 			return cantLook("the look at the processes of this machine isn't over yet. It is at pid %d now, and goes on", s.pid)
 		}

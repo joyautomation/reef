@@ -73,7 +73,8 @@ func TestMayStart(t *testing.T) {
 		"off, with values":      {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{with(mv("pump", "b", "a", goahead.Off))}, want: "and they aren't here"},
 		"with values, and then on to here without": {held: "pump:a", homes: "pump:a pump:b pump:c",
 			moves: []goahead.Move{with(mv("pump", "b", "c", released)), mv("pump", "c", "a", released)}},
-		"another unit with values": {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{mv("pump", "b", "a", released), with(mv("tank", "b", "a", released))}},
+		"ordered from one that never had it": {held: "tank:a", homes: "pump:a", moves: []goahead.Move{mv("pump", "b", "a", ordered)}},
+		"another unit with values":           {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{mv("pump", "b", "a", released), with(mv("tank", "b", "a", released))}},
 
 		// It went away: whatever version starts.
 		"away, ordered":   {held: "tank:a", homes: "pump:a tank:a", moves: []goahead.Move{mv("pump", "a", "b", ordered)}, want: "it went from here to b, by the go-ahead number 7. If it must run here, do it in two changes: first take pump out of system.yaml, and only when it has ended on b, put it on a with a new name"},

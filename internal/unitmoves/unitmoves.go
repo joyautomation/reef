@@ -184,7 +184,7 @@ func (c Check) MayStart(ctx context.Context, unit, commit string) error {
 			"It can start here once a go-ahead says so of %[1]s. Or %[3]s", who, r.Number, goahead.ByNewName(unit, who, c.Instance))
 	}
 	for _, m := range moves { // without a word it would start on the values that its program begins with
-		if m.To == c.Instance && m.Values != goahead.NoValues {
+		if m.To == c.Instance && m.State != goahead.Ordered && m.Values != goahead.NoValues {
 			return fmt.Errorf("the unit is NOT started: it came from %s with saved values, by the go-ahead number %d, and they aren't here. "+
 				"This Reef can't bring them yet: a newer one is needed here", m.From, r.Number)
 		}

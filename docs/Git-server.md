@@ -418,6 +418,9 @@ machine, which needs two things:
 - **A `/proc` that shows every process.** With the mount option `hidepid`, or `ProtectProc=` in the service, only a `reef serve`
   that runs as root sees them all.
 
+A controller that a person started is found by its folder and by what it was told to run, also through a link that the user of
+`reef serve` can follow.
+
 A controller that runs as another user is seen, but not of which unit it is. While one runs, the instance doesn't say that a unit
 has stopped. A twin's or a check's controller of a unit with that name counts too, and so does one of another system on the
 machine, as long as it runs. In a container `reef serve` sees only that container.

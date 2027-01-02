@@ -73,6 +73,7 @@ func (d procs) lookFor(unit string, at *lookAt) error {
 				again = true
 			}
 		}
+		at.Store(nil) // what follows asks for users, and has to do with no one process
 		if len(found) > 0 {
 			var l, nums strings.Builder
 			for i, s := range found {
