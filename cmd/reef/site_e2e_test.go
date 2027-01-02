@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -41,7 +42,9 @@ func TestAChangeOfTheDesignRestartsNothing(t *testing.T) {
 	if err := os.WriteFile(agent, []byte(drawsTwice), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	p := newPairWith(t, followedSystem, []string{"well"}, map[string]string{"site.yaml": siteOfTheRun}, "--fake-agent", agent)
+	addr := fmt.Sprintf("127.0.0.1:%d", freePort(t))
+	p := newPairWith(t, followedSystem, []string{"well"}, map[string]string{"site.yaml": siteOfTheRun}, "--fake-agent", agent, "--runner-addr", addr)
+	p.reports(addr)
 	p.add(true, "b", "b.join")
 	p.join()
 	_, onB := p.follow()
@@ -54,7 +57,15 @@ func TestAChangeOfTheDesignRestartsNothing(t *testing.T) {
 	number := p.status(onB).Follows.Number
 
 	a := p.login(p.origin, p.frontToken)
+	waitFor(t, "the builder to hear b", 60*time.Second, func() bool {
+		var st api.InstanceStatus
+		code, out := a.do("GET", "/_reef/api/instance", "", nil)
+		return code == http.StatusOK && json.Unmarshal(out, &st) == nil && len(st.Instances) == 1 && st.Instances[0].Heard == api.HeardNow
+	})
 	id, d := p.approve(a)
+	if slices.ContainsFunc(d.Flags, func(f store.Flag) bool { return f.Kind == store.FlagOlderReef }) {
+		t.Errorf("b said that it restarts nothing for this: %+v", d.Flags)
+	}
 	if !slices.ContainsFunc(d.Flags, func(f store.Flag) bool {
 		return f.Kind == store.FlagAgentSays && strings.Contains(f.Detail, `the agent says that "Ana" said this`) && strings.Contains(f.Detail, "devices.sw2.about.in")
 	}) {
