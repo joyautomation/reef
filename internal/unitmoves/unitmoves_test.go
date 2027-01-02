@@ -180,3 +180,31 @@ func TestTheMark(t *testing.T) {
 		t.Error("a state folder that isn't one has no mark")
 	}
 }
+
+// Where the note can't be read and there is no go-ahead to go by, no unit starts: each can have been ordered away. A system
+// that never moved a unit has no note.
+func TestADamagedNote(t *testing.T) {
+	onA := func(context.Context, string) (goahead.Places, error) { return places("pump:a"), nil }
+	for name, held := range map[string]func(context.Context) (Held, error){
+		"none":   func(context.Context) (Held, error) { return Held{}, nil },
+		"unread": func(context.Context) (Held, error) { return Held{}, errGit },
+	} {
+		c := Check{State: t.TempDir(), Instance: "a", Held: held, At: onA, Homes: onA}
+		if err := c.MayStart(t.Context(), "pump", "start"); err != nil {
+			t.Errorf("%s, and no unit ever moved: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(c.State, markFile), []byte(`{"moves":[`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		err := c.MayStart(t.Context(), "pump", "start")
+		if err == nil || !strings.Contains(err.Error(), "the unit is NOT started: which units have moved can't be read") || !strings.Contains(err.Error(), "What to do: ") {
+			t.Errorf("%s: %v", name, err)
+		}
+		c.Held = func(context.Context) (Held, error) {
+			return Held{Record: goahead.Record{Instances: []goahead.Instance{{Name: "a", Commit: "landed"}}}}, nil
+		}
+		if err := c.MayStart(t.Context(), "pump", "start"); err != nil {
+			t.Errorf("a go-ahead says that it runs here: %v", err)
+		}
+	}
+}

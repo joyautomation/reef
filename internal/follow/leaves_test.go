@@ -57,7 +57,7 @@ func TestTheOrderIsRemembered(t *testing.T) {
 	b.orders(before)
 	b.turn(f)
 	b.wasHere(false)
-	if log := strings.Join(b.log, "\n"); strings.Contains(log, "is released") || !strings.Contains(log, "pump is to go to a. It doesn't run here, but it isn't released") {
+	if log := strings.Join(b.log, "\n"); strings.Contains(log, "is released") || !strings.Contains(log, "pump is to go to a. It doesn't run here, but it isn't released") || !strings.Contains(log, "put pump back on b in system.yaml") {
 		t.Error("it never was here:", log)
 	}
 	if page, err := json.Marshal(f.News()); err != nil || strings.Contains(string(page), "released") {

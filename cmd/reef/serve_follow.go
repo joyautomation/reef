@@ -237,7 +237,7 @@ func (f *followFlags) run(fs *flag.FlagSet, o followOpts) int {
 		if reports != nil { // a naut that doesn't say it is no reason not to report
 			nautVer, _ = nautVersion(ctx, naut)
 		}
-		letGo := claimsOf(nauts, state, logf)
+		letGo := claimsOf(nauts, name, state, logf)
 		var last []byte
 		t := time.NewTicker(5 * time.Second)
 		defer t.Stop()
@@ -255,7 +255,9 @@ func (f *followFlags) run(fs *flag.FlagSet, o followOpts) int {
 				if reports != nil && ctx.Err() == nil {
 					p := reportOf(fo, st, nautVer)
 					p.Leaves = letGo.of(fo.Leaving(), p.Obeys.Hash)
-					reports.Tell(p)
+					if ctx.Err() == nil {
+						reports.Tell(p)
+					}
 				}
 				if b, err := json.Marshal(st); err == nil && !bytes.Equal(b, last) {
 					last = b

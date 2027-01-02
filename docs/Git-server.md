@@ -406,8 +406,9 @@ Reef can't move a unit to another instance yet. An instance can already be told 
 then says that it has, or has a code for why not, and its log says what to do. It says that it has only after a look at the whole
 machine, which needs two things:
 
-- **`/run/lock` that the user of `reef serve` can write.** Each controller holds a lock there, so that one which another
-  `reef serve` left running is seen. Debian and Ubuntu let every user write there. Where only root can, put this line into
+- **`/run/lock` that the user of `reef serve` can write.** Each controller holds a lock there, and so does each
+  `reef serve` for the units that it runs or is starting. So a unit that another `reef serve` on the machine has is seen, also
+  between two runs of a controller that keeps ending. Debian and Ubuntu let every user write there. Where only root can, put this line into
   `/etc/tmpfiles.d/00-reef.conf`:
 
       d /run/lock 1777 root root -
@@ -418,7 +419,11 @@ machine, which needs two things:
   that runs as root sees them all.
 
 A controller that runs as another user is seen, but not of which unit it is. While one runs, the instance doesn't say that a unit
-has stopped. In a container `reef serve` sees only that container.
+has stopped. A twin's or a check's controller of a unit with that name counts too, and so does one of another system on the
+machine, as long as it runs. In a container `reef serve` sees only that container.
+
+A `reef serve` of an older version on the same machine holds no lock itself. Its controllers are seen while they run, and not
+between two runs or while one is being started. So let no second `reef serve` of an older version run for the same system.
 
 ### Go back at the machine
 

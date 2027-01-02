@@ -210,11 +210,14 @@ func (c Check) unread(ctx context.Context, unit, commit string, why error) error
 	if !marked(c.State) {
 		return nil
 	}
-	if n, err := read(c.State); err == nil {
-		if m, ok := c.away(n.Moves, unit); ok {
-			return fmt.Errorf("the unit is NOT started: it went from here to %s, by the last go-ahead that was held here, which can't be used now (%w). "+
-				"If it must run here, %s", m.To, why, goahead.ByNewName(unit, m.To, c.Instance))
-		}
+	n, err := read(c.State)
+	if err != nil { // also for one that only ever was here: it can have been ordered away
+		return fmt.Errorf("the unit is NOT started: %w. The signed go-ahead, which says where it runs now, can't be used here either (%w). "+
+			"What to do: see in the log why not. Once there is one that can be used, start reef serve again", err, why)
+	}
+	if m, ok := c.away(n.Moves, unit); ok {
+		return fmt.Errorf("the unit is NOT started: it went from here to %s, by the last go-ahead that was held here, which can't be used now (%w). "+
+			"If it must run here, %s", m.To, why, goahead.ByNewName(unit, m.To, c.Instance))
 	}
 	homes, err := c.Homes(ctx, commit)
 	if err != nil {

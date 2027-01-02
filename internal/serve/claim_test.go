@@ -448,6 +448,15 @@ func TestALookThatIsStuck(t *testing.T) {
 	said := make(chan error)
 	go func() { _, err := g.h.Claim("u"); said <- err }()
 	waitFor(t, "the look", func() bool { at := g.h.looking.Load(); return at != nil && at.Load() == 7 })
+	// A start meanwhile would need the lock of the unit's runs.
+	f, err := openLock(g.h.lock("u").Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := tryLock(f); !ok || err != nil {
+		t.Errorf("the look has the run lock: %v %v", ok, err)
+	}
+	f.Close()
 	cancel()
 	if err := <-said; !errors.Is(err, contract.ErrCutOff) {
 		t.Errorf("serve ends: %v", err)

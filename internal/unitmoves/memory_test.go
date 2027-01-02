@@ -36,7 +36,9 @@ func TestWasHere(t *testing.T) {
 		"back unseen, and it is still here":  {one(true, true, order), {true, []goahead.Record{rec(done), rec(m("a", "b", goahead.Released)), rec(order)}, true}},
 		"nobody knows what came between":     {one(true, true, order), {false, []goahead.Record{{}, rec(order)}, false}},
 		"asked again twice, one not seen":    {one(true, true, order), {false, []goahead.Record{rec(order), rec(order)}, true}},
-		"to another one now":                 {one(true, true, order), one(false, false, m("b", "c", goahead.Ordered))},
+		"to another one now":                 {one(true, true, order), one(false, true, m("b", "c", goahead.Ordered))},
+		"released, back unseen, and now":     {one(true, false, done), one(true, true, order)},
+		"ordered from another one first":     {one(true, false, m("c", "a", goahead.Ordered)), one(true, true, order)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			state := t.TempDir()

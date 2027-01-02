@@ -13,14 +13,15 @@ import (
 
 // claims work out for each report how far the units are that this instance is to let go of. One goroutine uses it.
 type claims struct {
+	name  string                                        // of this instance
 	claim func(unit string) (reconcile.Released, error) // serve.NautHost.Claim
 	had   func(unit string) (bool, error)               // unitmoves.WasHere
 	logf  func(string, ...any)
-	said  map[string]string // unit -> what was logged last of it
+	said  map[string]string // unit -> the kind of answer that was logged last, a contract.NoClaim value or "" for the word that it is gone
 }
 
-func claimsOf(nauts *serve.NautHost, state string, logf func(string, ...any)) *claims {
-	return &claims{nauts.Claim, func(u string) (bool, error) { return unitmoves.WasHere(state, u) }, logf, map[string]string{}}
+func claimsOf(nauts *serve.NautHost, name, state string, logf func(string, ...any)) *claims {
+	return &claims{name, nauts.Claim, func(u string) (bool, error) { return unitmoves.WasHere(state, u) }, logf, map[string]string{}}
 }
 
 // of is for a report that says obeys: of another go-ahead it says nothing. The report has codes alone, and the log what a
@@ -30,16 +31,19 @@ func (c *claims) of(l follow.Leaving, obeys string) (out []report.Leave) {
 	if l.By == obeys {
 		for _, u := range l.Units {
 			rel, err := c.one(u)
+			if err != nil && errors.Is(err, contract.ErrCutOff) {
+				return nil // serve ends
+			}
 			x, words := report.Leave{Unit: u.Unit}, "it has let go of "+u.Unit+", which goes to "+u.To
 			if err == nil {
 				x.Claim = &report.Claim{Values: rel.Values, At: rel.At, Clean: rel.Clean}
 			} else {
 				x.Why, words = err.Code, "it can't say that it has let go of "+u.Unit+", which is to go to "+u.To+": "+err.Error()
 			}
-			if c.said[u.Unit] != words {
+			if was, ok := c.said[u.Unit]; !ok || was != x.Why {
 				c.logf("reef serve: to the builder: %s", words)
 			}
-			out, said[u.Unit] = append(out, x), words
+			out, said[u.Unit] = append(out, x), x.Why
 		}
 	}
 	c.said = said
@@ -51,7 +55,7 @@ func (c *claims) one(u follow.Leave) (reconcile.Released, *serve.NoClaim) {
 		return reconcile.Released{}, &serve.NoClaim{Code: contract.NoClaimNoMemory, Err: err}
 	} else if !had {
 		return reconcile.Released{}, &serve.NoClaim{Code: contract.NoClaimNoMemory,
-			Err: errors.New("by its state folder it didn't run here when that was ordered. Another machine with the name of this instance may run it still")}
+			Err: errors.New(unitmoves.NoMemory(u.Unit, c.name))}
 	}
 	rel, err := c.claim(u.Unit)
 	var no *serve.NoClaim

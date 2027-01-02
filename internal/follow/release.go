@@ -62,7 +62,7 @@ func (f *Follower) release(ctx context.Context) {
 		} else {
 			if here, err := unitmoves.WasHere(f.Dir.state(), u); err != nil || !here {
 				// Nothing of it runs now, but that says nothing of another machine with this name.
-				f.Logf("reef serve: WARNING: %s is to go to %s. It doesn't run here, but it isn't released: by this state folder it didn't run here when that was ordered", u, m.To)
+				f.Logf("reef serve: WARNING: %s is to go to %s. It doesn't run here, but it isn't released: %s", u, m.To, unitmoves.NoMemory(u, f.id.instance))
 			} else {
 				f.Logf("reef serve: %s is released: it goes to %s", u, m.To)
 			}
