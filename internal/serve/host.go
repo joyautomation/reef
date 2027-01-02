@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -104,6 +105,10 @@ type NautHost struct {
 	repeated  sync.Map              // the units whose first result of this process was given
 	told      sync.Map              // the units of which this process gave a roll-back's list
 	puts      map[string]*putUse    // unit -> what a start on one commit puts back (putback.go)
+	starts    map[string]startCount // unit -> its starts, for Claim
+	shared    map[string]*hold      // unit -> this serve's own lock on RunLock.Shared, as long as it is in units
+
+	looking atomic.Pointer[atomic.Int64] // the look for Claim that isn't over, by the process that it looks at
 
 	sumMu sync.Mutex
 	sums  map[string]nautFile // by path (nautSum)
@@ -123,6 +128,7 @@ func (h *NautHost) init() {
 		h.versions = map[string]string{}
 		h.nauts = map[string]nautRun{}
 		h.began = map[string]time.Time{}
+		h.shared = map[string]*hold{}
 	}
 	if h.Client == nil {
 		h.Client = &http.Client{Timeout: 5 * time.Second}
@@ -457,10 +463,18 @@ func (h *NautHost) start(ctx context.Context, unit, commit, kind string, need bo
 	h.mu.Lock()
 	h.init()
 	_, runs := h.units[unit]
+	h.starting(unit)
 	h.mu.Unlock()
+	defer h.startOver(unit)
 	if runs {
 		return kept, back, fmt.Errorf("unit %s already runs", unit)
 	}
+	held := holdShared(ctx, h.lock(unit).Shared)
+	defer func() { // before startOver: a claim after that must not meet it
+		if held != nil {
+			held.drop()
+		}
+	}()
 	if err := h.clear(ctx, unit); err != nil { // first: a controller that is left over ends, also of a unit that went away
 		return kept, back, err
 	}
@@ -563,6 +577,7 @@ func (h *NautHost) start(ctx context.Context, unit, commit, kind string, need bo
 	h.mu.Lock()
 	h.units[unit], h.roots[unit], h.exports[unit], h.carried[unit] = commit, udir, dir, carried
 	h.places[unit] = place
+	h.shared[unit], held = held, nil
 	h.read[unit], h.began[unit] = false, time.Now()
 	h.versions[unit] = version
 	h.mu.Unlock()
@@ -882,7 +897,8 @@ func (h *NautHost) Stop(unit string) error {
 	return nil
 }
 
-// forget takes unit off those that run, and gives what its run had, "" when another call was quicker.
+// forget takes unit off those that run, and gives what its run had, "" when another call was quicker. Its controller is dead:
+// the lock that says otherwise to other serves goes here.
 func (h *NautHost) forget(unit string) (root, export string, place savesAnswer) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -894,6 +910,10 @@ func (h *NautHost) forget(unit string) (root, export string, place savesAnswer) 
 	delete(h.carried, unit)
 	delete(h.linked, unit)
 	delete(h.versions, unit)
+	if o := h.shared[unit]; o != nil {
+		delete(h.shared, unit)
+		o.drop()
+	}
 	return root, export, place
 }
 

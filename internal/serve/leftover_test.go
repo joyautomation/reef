@@ -220,7 +220,7 @@ func TestLockRunEndsAGrandchild(t *testing.T) {
 }
 
 // A leftover that can't be ended: here this very process, which is never
-// signalled. The lock isn't given out, and the error says who has it.
+// signalled or named as one to end. The lock isn't given out, and the error says who has it.
 func TestLockRunRefusesWhenItCannotEndTheHolder(t *testing.T) {
 	l, dir := unitRun(t)
 	t.Chdir(dir) // so only the rule about this process speaks for it
@@ -237,7 +237,10 @@ func TestLockRunRefusesWhenItCannotEndTheHolder(t *testing.T) {
 		f.Close()
 		t.Fatal("the lock was given out while someone holds it")
 	}
-	says(t, err.Error(), "NOT started", l.Path, fmt.Sprintf("\n  pid %d, in %s\n", os.Getpid(), dir), fmt.Sprintf(`"kill %d"`, os.Getpid()), "then restart reef serve")
+	says(t, err.Error(), "NOT started", l.Path, "This reef serve has it itself", "restart reef serve")
+	if strings.Contains(err.Error(), "kill") || strings.Contains(err.Error(), fmt.Sprintf("pid %d", os.Getpid())) {
+		t.Errorf("a person is to end this process: %v", err)
+	}
 }
 
 // Processes that look like a leftover and aren't: one with the same command
