@@ -238,9 +238,11 @@ on its address, because the address isn't this machine's or the port is taken, s
 | a folder "can be changed by another user", or a file "nobody else can write" | `sudo chown root:root` and `sudo chmod go-w` for the one that it names |
 | "can write to ..." | its user owns the copy, or is in a group that may write there. Look at `id reef-box` and at step 4 |
 | "the settings have another one" | the pin in the settings isn't that of the key: `reef box-serve pin` prints the right one |
+| "the git copy: ... permission denied" | its user can't get into the folder above the copy: it has the group `reef-box` and mode 0750, as in step 4 |
 | git "can't hand out" the copy, or "must be a bare repository that box-serve's user can read" | its user can't read all of it, often since it was made without `--shared=0644`. See below |
 | the HEAD of the copy "must be refs/heads/main" | run the command that it names, as `reef` |
 | it runs, and says that a box "asked for something that isn't there, isn't shown, or can't be read". The box says "not our ref" | if that stays: the same, for files that came later. See below |
+| it runs, and asks "Can box-serve's user read all of" the copy | its user can't read all of the copy. See below |
 | it runs, and says that a fetch of a box "was refused" | somebody used that box's token with another git call than Reef's |
 
 For a copy without `--shared=0644`:
@@ -256,4 +258,4 @@ A call for git may take 10 minutes, the list of refs 1 minute, and 4 calls run a
 32 connections. What is over a limit is refused, and a box tries again by itself.
 
 The limits for each address don't stop somebody who has many: on the site's network, a few addresses are enough to take every connection, or
-every place for a report, without a token. Boxes then hear nothing new for as long as it goes on, and the units run on.
+every place for a report, without a token. Then boxes hear nothing new, or no report reaches the builder, for as long as it goes on. The units run on.
