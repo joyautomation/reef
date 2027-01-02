@@ -97,7 +97,10 @@ func (l *leaving) saves(v string) {
 }
 
 // newLeaving has b run well, whose saved file is damaged, and be told to let go of it. It runs on then.
-func newLeaving(t *testing.T) *leaving {
+func newLeaving(t *testing.T) *leaving { return newLeavingWith(t, func(*leaving) {}) }
+
+// newLeavingWith does before, once well runs on b and before the order.
+func newLeavingWith(t *testing.T, before func(l *leaving)) *leaving {
 	t.Helper()
 	l := &leaving{pair: newPairWith(t, followedSystem, []string{"well"}, map[string]string{"units/well/nautilus.yaml": "name: well\nretain:\n  file: retain.json\n"}),
 		order: goahead.Move{Unit: "well", From: "b", To: "a", State: goahead.Ordered}}
@@ -111,6 +114,7 @@ func newLeaving(t *testing.T) *leaving {
 	l.f, _ = l.follow()
 	waitFor(t, "well to run on b", 60*time.Second, func() bool { return runningIn(t, l.state) == 1 })
 	l.pid, l.goesOn = pidsIn(t, l.state)[0], true
+	before(l)
 	l.saves(`{"tags":{"SP"`)
 	l.orders(20)
 	waitFor(t, "b to say that well runs on", 60*time.Second, func() bool {
@@ -195,6 +199,65 @@ func TestAnInstanceLetsGoOfAUnit(t *testing.T) {
 	p.forgets()
 	p.f, _ = p.follow()
 	p.says(contract.NoClaimNoMemory)
+}
+
+// Another serve of this machine, with a state folder of its own, runs well too, and its controller ends again and again. b lets
+// go of well and doesn't say so before that serve has ended.
+func TestNoWordBesideASecondServe(t *testing.T) {
+	p := newLeavingWith(t, func(l *leaving) {
+		// It follows a git server that has nothing newer, as one that was forgotten.
+		if out, err := exec.Command("cp", "-a", l.server, l.server+"-old").CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+	})
+	ends := filepath.Join(p.tmp, "ends") // once it is there, each controller of the second one ends
+	first := *p.pair
+	second := &first
+	second.state, second.server, second.tell = filepath.Join(p.tmp, "b-second"), p.server+"-old", nil
+	second.naut = p.script("naut-ends", "#!/bin/sh\nif [ \"$1\" = run ] && [ -e '"+ends+"' ]; then exit 1; fi\nexec '"+p.naut+"' \"$@\"\n")
+	if err := os.Remove(filepath.Join(p.tmp, "b.join")); err != nil {
+		t.Fatal(err)
+	}
+	second.add(true, "b", "b.join")
+	joined := second.asked(true, "b\n", "instance", "join", filepath.Join(p.tmp, "b.join"), "--state", second.state)
+	_, token, _ := strings.Cut(joined, "REEF_TOKEN=")
+	second.token = strings.Fields(token + " none")[0]
+	f, _ := second.follow()
+	waitFor(t, "well to run on the second one", 60*time.Second, func() bool { return runningIn(t, second.state) == 1 })
+
+	p.saves(`{"tags":{"SP":71.5}}`)
+	p.orders(21)
+	waitFor(t, "well to be released", 60*time.Second, func() bool { return strings.Contains(p.f.out.String(), "well is released: it goes to a") })
+	if err := os.WriteFile(ends, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, pid := range pidsIn(t, second.state) {
+		if err := exec.Command("kill", pid).Run(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p.forgets()
+	heard, between := 0, 0 // times that no controller was there to see
+	for end := time.Now().Add(40 * time.Second); heard < 2 || between < 20; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("%d reports, and no controller %d times: %s", heard, between, p.f.out)
+		}
+		if len(pidsIn(t, second.state)) == 0 {
+			between++
+		}
+		select {
+		case r := <-p.told:
+			if len(r.Leaves) != 1 || r.Leaves[0].Claim != nil || r.Leaves[0].Why != contract.NoClaimHeld && r.Leaves[0].Why != contract.NoClaimStranger {
+				t.Fatalf("b says %+v", r.Leaves)
+			}
+			heard++
+		default:
+		}
+	}
+	p.ends(f)
+	if c := p.says(""); c == nil {
+		t.Error("no claim")
+	}
 }
 
 // serve is started again while the file is still damaged: well is down then, and b says so, and not that it runs on.

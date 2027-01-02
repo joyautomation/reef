@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/joyautomation/reef/internal/api"
+	"github.com/joyautomation/reef/internal/goahead"
 	"github.com/joyautomation/reef/internal/runnerapi"
 )
 
@@ -38,7 +39,9 @@ type Signed struct {
 	Builder string
 	Term    uint64
 	Number  uint64
+	Hash    string
 	Commits map[string]string // by instance, the builder's own too
+	Moves   []goahead.Move
 }
 
 // Refusal is why a report isn't taken: the answer's status, and words for the builder's log
@@ -93,6 +96,8 @@ type entry struct {
 	fresh bool      // taken since this Reef started, so At can be compared with now
 	saved time.Time // when it was saved, zero: not yet
 	newer bool      // a report in a newer form came after it
+
+	claims map[string]heardClaim // by unit, those of Report: letgo.go
 }
 
 type book struct {
@@ -144,6 +149,9 @@ func (b *Book) Open(state string) {
 func (b *Book) Take(ctx context.Context, from string, body io.Reader) error {
 	err := b.take(ctx, from, body)
 	var no *Refusal
+	if errors.As(err, &no) && no.Status != http.StatusTooManyRequests && no.Status != http.StatusConflict {
+		b.forgetClaims(from)
+	}
 	if errors.As(err, &no) && no.Status != http.StatusTooManyRequests {
 		b.tell("refused "+from, "a report of %s is refused: %s", from, no.Why)
 	}
@@ -216,7 +224,9 @@ func (b *Book) take(ctx context.Context, from string, body io.Reader) error {
 	at := b.now()
 	news := !had || !same(e.Report, p) || !e.fresh
 	due := news || at.Sub(e.saved) >= saveEvery || at.Before(e.saved)
-	b.last[from] = e.next(p, at, sg)
+	n := e.next(p, at, sg)
+	n.claims = e.claimsIn(p, now, at)
+	b.last[from] = n
 	if !named && len(p.Units) == 0 {
 		delete(b.last, from) // it is out and has stopped: nothing more to say of it
 		due = true
