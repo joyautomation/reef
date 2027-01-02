@@ -602,6 +602,7 @@ func TestAUnitMadeAgainThatRanKeepsItsValues(t *testing.T) {
 		}
 		if !untold {
 			s.asideNoted()
+			waitFor(t, "its first values", func() bool { return s.has() == freshStart }) // later they would take the place of the next
 		}
 		s.saves(stateB)
 		s.h.SaveRetain()
