@@ -578,6 +578,20 @@ func Protected(p string) bool {
 	return false
 }
 
+// SiteFile says whether p is a file of the site design that a request can change, by exactly its name.
+func SiteFile(p string) bool {
+	return p == "site.yaml" || p == "tests.yaml" || strings.HasPrefix(p, "site/")
+}
+
+// RestartName is the name by which a changed path counts for what restarts (reconcile.Touches). A file of the site
+// design restarts nothing by its name alone, so what has that name and is no plain file gets another one.
+func RestartName(p string, notPlain bool) string {
+	if notPlain && (SiteFile(p) || p == "approvers.yaml") {
+		return "not a plain file: " + p
+	}
+	return p
+}
+
 // WhyApprovers is why ingest refuses each change of approvers.yaml, for the card too.
 const WhyApprovers = "approvers.yaml is the design's list of who may approve it, so a request can't change it"
 

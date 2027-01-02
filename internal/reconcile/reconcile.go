@@ -176,8 +176,8 @@ func OnlyPrograms(changed []string) bool {
 // other root file (shared/limits.yaml, say) may be read by a later naut, so
 // the unit restarts instead.
 //
-// Only names are known here. That one is a link makes no difference: the files that
-// a unit runs on are written without any.
+// Only names are known here. A link that has the name of a design file comes with
+// another one (builder.RestartName).
 func rootSafe(changed []string) bool {
 	for _, p := range changed {
 		switch {

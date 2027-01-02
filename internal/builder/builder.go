@@ -2315,7 +2315,7 @@ func (b *Builder) bring(ctx context.Context, r store.Request) (contract.ApplyRes
 	}
 	paths := make([]string, len(d))
 	for i, f := range d {
-		paths[i] = f.Path
+		paths[i] = RestartName(f.Path, f.NotPlain)
 	}
 	if keepsChoice(r) {
 		b.UsePutBack(r.ID, r.Merge, r.Decision.At)

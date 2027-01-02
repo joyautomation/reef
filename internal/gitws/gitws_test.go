@@ -14,6 +14,7 @@ import (
 
 	"github.com/joyautomation/reef/internal/api"
 	"github.com/joyautomation/reef/internal/builder"
+	"github.com/joyautomation/reef/internal/reconcile"
 )
 
 var ctx = context.Background()
@@ -285,6 +286,56 @@ func TestStaysIsWhatIngestKeeps(t *testing.T) {
 	slices.Sort(left)
 	if !slices.Equal(got, left) || len(left) != 9 {
 		t.Errorf("Stays says  %v\nIngest left %v", got, left)
+	}
+}
+
+// A file of the site design restarts no controller. A link that has its name, which only a person can put there, does.
+func TestALinkWithADesignsNameRestarts(t *testing.T) {
+	r, main := newRepo(t, map[string]string{"system.yaml": "x: 1\n", "site/b": "x\n"})
+	link := r.blobID([]byte("/etc/passwd"))
+	if err := r.writeBlob(ctx, []byte("/etc/passwd"), link); err != nil {
+		t.Fatal(err)
+	}
+	with := func(ch map[string]entry) string {
+		t.Helper()
+		tree, err := r.writeTree(ctx, main, ch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := r.commitTree(ctx, tree, main, "x\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	file := entry{mode: modeFile, oid: link}
+	plain := with(map[string]entry{"site.yaml": file, "tests.yaml": file, "approvers.yaml": file, "site/a": {mode: modeExec, oid: link}, "site/b": file})
+	for name, c := range map[string]struct {
+		from, to string
+		restarts bool
+	}{
+		"plain files":     {main, plain, false},
+		"and gone":        {plain, main, false},
+		"site.yaml":       {main, with(map[string]entry{"site.yaml": {mode: "120000", oid: link}}), true},
+		"approvers.yaml":  {main, with(map[string]entry{"approvers.yaml": {mode: "120000", oid: link}}), true},
+		"one in site":     {main, with(map[string]entry{"site/b": {mode: "120000", oid: link}}), true},
+		"no longer one":   {with(map[string]entry{"site/b": {mode: "120000", oid: link}}), main, true},
+		"the folder site": {plain, with(map[string]entry{"site/b": {}, "site": {mode: "120000", oid: link}}), true},
+	} {
+		got, err := r.Changes(ctx, c.from, c.to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if own, root := reconcile.Touches(got, "x"); own || root != c.restarts {
+			t.Errorf("%s: %v restarts %v", name, got, root)
+		}
+		diffs, err := r.Diff(ctx, c.from, c.to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if any := slices.ContainsFunc(diffs, func(d api.FileDiff) bool { return d.NotPlain }); any != c.restarts {
+			t.Errorf("%s: no plain file: %v", name, any)
+		}
 	}
 }
 
