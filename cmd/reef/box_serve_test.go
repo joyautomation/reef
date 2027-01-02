@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,8 +34,14 @@ func TestServeBesideBoxServe(t *testing.T) {
 	os.Chmod(file, 0o644)
 	t.Setenv("REEF_TEST_BOX_SERVE_OWNER", "")
 	refused("root", s.RunnerAddr, true)
-	t.Setenv("REEF_TEST_BOX_SERVE_OWNER", "0")
-	refused("not root's", s.RunnerAddr, true)
+	for _, n := range []string{"0", "-1", "x", fmt.Sprint(os.Geteuid() + 1)} {
+		t.Setenv("REEF_TEST_BOX_SERVE_OWNER", n)
+		refused("the user that runs this, not root's", s.RunnerAddr, true)
+		var b bytes.Buffer
+		if code := boxServe([]string{"--settings", file}, &b, &b); code != 2 || !strings.Contains(b.String(), "the user that runs this") {
+			t.Errorf("box-serve with %s: %d %s", n, code, b.String())
+		}
+	}
 }
 
 func TestGitTokenCommand(t *testing.T) {

@@ -24,16 +24,16 @@ func init() {
 	})
 }
 
-// boxOwner is who has to own box-serve's settings and key: root. REEF_TEST_BOX_SERVE_OWNER, for tests only, names another
-// user by number, who may then also write what box-serve only reads.
+// boxOwner is who has to own box-serve's settings and key: root. REEF_TEST_BOX_SERVE_OWNER, for tests only, has the number of
+// the user that this process runs as, never root: then that user does, and may also write what box-serve only reads.
 func boxOwner(stderr io.Writer) (int, error) {
 	env := os.Getenv("REEF_TEST_BOX_SERVE_OWNER")
 	if env == "" {
 		return boxserve.Root, nil
 	}
 	n, err := strconv.Atoi(env)
-	if err != nil || n <= 0 {
-		return 0, errors.New("REEF_TEST_BOX_SERVE_OWNER must be a user's number, not root's")
+	if err != nil || n <= 0 || n != os.Geteuid() {
+		return 0, errors.New("REEF_TEST_BOX_SERVE_OWNER is for tests, and must be the number of the user that runs this, not root's")
 	}
 	fmt.Fprintf(stderr, "reef: WARNING TEST ONLY: user %d counts as the owner of box-serve's settings, from REEF_TEST_BOX_SERVE_OWNER\n", n)
 	return n, nil

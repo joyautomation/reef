@@ -77,7 +77,7 @@ type Server struct {
 // New checks everything that s names, and has git hand out the copy once. It refuses whatever this user could change.
 func New(ctx context.Context, s Settings, o Options) (*Server, error) {
 	own := o.Owner != Root
-	if os.Geteuid() == 0 && !own {
+	if os.Geteuid() == 0 {
 		return nil, errors.New("box-serve must not run as root: give it a user of its own")
 	}
 	if o.limits == (limits{}) {
