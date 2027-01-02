@@ -65,6 +65,8 @@ type Server struct {
 	serve  *http.Client
 	l      limits
 
+	going sync.RWMutex // each call for git has it to read, and the end of Serve takes it for good
+
 	turn    chan struct{} // has room for each git that may run
 	gits    counter       // by box
 	reports counter       // by address
@@ -114,16 +116,35 @@ func New(ctx context.Context, s Settings, o Options) (*Server, error) {
 	return b, nil
 }
 
-// Serve answers on ln until ctx ends. Then it cuts off what is under way: every caller asks again.
+// endWait is how long the end waits for the gits. One that is told to end has 2 seconds, and what it started 2 more.
+const endWait = 6 * time.Second
+
+// Serve answers on ln until ctx ends. Then it cuts off what is under way, as every caller asks again, and returns once the
+// gits are gone. It is called once.
 func (b *Server) Serve(ctx context.Context, ln net.Listener) error {
+	err := b.serveUntil(ctx, ln)
+	ended := make(chan struct{})
+	go func() { b.going.Lock(); close(ended) }()
+	select {
+	case <-ended:
+	case <-time.After(endWait):
+		b.logf("a git is still there at the end")
+	}
+	return err
+}
+
+func (b *Server) serveUntil(ctx context.Context, ln net.Listener) error {
+	calls, cancel := context.WithCancel(ctx)
+	defer cancel()
 	srv := &http.Server{Handler: b, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: b.l.read, WriteTimeout: b.l.write, IdleTimeout: 30 * time.Second,
 		MaxHeaderBytes: 16 << 10, DisableGeneralOptionsHandler: true, ErrorLog: log.New(faults{b.logf}, "", 0),
-		BaseContext:  func(net.Listener) context.Context { return ctx },
+		BaseContext:  func(net.Listener) context.Context { return calls },
 		TLSConfig:    &tls.Config{Certificates: []tls.Certificate{b.cert}, MinVersion: tls.VersionTLS13, NextProtos: []string{"http/1.1"}},
 		TLSNextProto: map[string]func(*http.Server, *tls.Conn, http.Handler){}, // no HTTP/2, which has many calls on one connection
 	}
 	stop := context.AfterFunc(ctx, func() { srv.Close() })
 	defer stop()
+	defer srv.Close()
 	err := srv.ServeTLS(&door{Listener: ln, in: &b.conns, all: b.l.conns, each: b.l.connsEach}, "", "")
 	if ctx.Err() != nil {
 		return nil
@@ -207,6 +228,11 @@ func gitRoute(method, path, query string) (box, call string, ok bool) {
 }
 
 func (b *Server) serveGit(w http.ResponseWriter, r *http.Request, box, call string) {
+	if !b.going.TryRLock() {
+		busy(w)
+		return
+	}
+	defer b.going.RUnlock()
 	// The token comes before all else: without a good one nothing is read, and nothing started.
 	user, token, _ := r.BasicAuth()
 	t, err := b.tokens.Lookup(token)

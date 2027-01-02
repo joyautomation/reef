@@ -45,6 +45,7 @@ type box struct {
 	srv      *Server
 	mu       sync.Mutex
 	log      strings.Builder
+	stop     func()          // ends box-serve, and returns when Serve has
 	came     []*http.Request // at serve
 	bodies   []string
 	answer   int // serve's
@@ -155,11 +156,14 @@ func newBox(t *testing.T, edit func(b *box, o *Options)) *box {
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- b.srv.Serve(ctx, ln) }()
-	t.Cleanup(func() {
+	b.stop = sync.OnceFunc(func() {
 		stop()
 		if err := <-ended; err != nil {
 			t.Error("box-serve ended with", err)
 		}
+	})
+	t.Cleanup(func() {
+		b.stop()
 		b.hc.CloseIdleConnections()
 		if t.Failed() {
 			t.Log(b.said())
@@ -197,6 +201,18 @@ func basic(user, token string) string {
 // call gives the status, all of the answer but its date, and its body.
 func (b *box) call(method, path, auth string, body io.Reader, head ...string) (status int, all, text string) {
 	b.t.Helper()
+	resp, err := b.hc.Do(b.request(method, path, auth, body, head...))
+	if err != nil {
+		return 0, err.Error(), ""
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(resp.Body)
+	resp.Header.Del("Date")
+	return resp.StatusCode, fmt.Sprintf("%s %v %s", resp.Status, resp.Header, out), string(out)
+}
+
+func (b *box) request(method, path, auth string, body io.Reader, head ...string) *http.Request {
+	b.t.Helper()
 	r, err := http.NewRequest(method, b.url+path, body)
 	if err != nil {
 		b.t.Fatal(err)
@@ -207,14 +223,7 @@ func (b *box) call(method, path, auth string, body io.Reader, head ...string) (s
 	for i := 0; i < len(head); i += 2 {
 		r.Header.Add(head[i], head[i+1])
 	}
-	resp, err := b.hc.Do(r)
-	if err != nil {
-		return 0, err.Error(), ""
-	}
-	defer resp.Body.Close()
-	out, _ := io.ReadAll(resp.Body)
-	resp.Header.Del("Date")
-	return resp.StatusCode, fmt.Sprintf("%s %v %s", resp.Status, resp.Header, out), string(out)
+	return r
 }
 
 // git runs git as the instance on box-1 does, but for where the token comes from.
@@ -226,6 +235,7 @@ func (b *box) git(version string, args ...string) (string, error) {
 const (
 	refsPath  = "/git/box-1/info/refs?service=git-upload-pack"
 	fetchPath = "/git/box-1/git-upload-pack"
+	askType   = "application/x-git-upload-pack-request"
 )
 
 func TestGitShowsOnlyWhatAnInstanceNeeds(t *testing.T) {
@@ -580,6 +590,32 @@ func TestGitTakesTooLong(t *testing.T) {
 		t.Errorf("the log: %q", b.said())
 	}
 	gone(t, pids)
+}
+
+// When Serve has returned, the program ends: no git may be left then.
+func TestTheEndTakesTheGitsAlong(t *testing.T) {
+	pids := filepath.Join(folder(t), "pids")
+	b := newBox(t, func(b *box, _ *Options) {
+		slowGit(t, b, "trap 'sleep 0.3; exit 1' TERM; sleep 300 & echo $! $$ >>"+pids+"; wait")
+	})
+	go b.hc.Do(b.request("POST", fetchPath, basic(gitUser, b.b1), strings.NewReader("0000"), "Content-Type", askType)) //nolint:errcheck // it is cut off
+	var at []string
+	for range 200 {
+		if out, _ := os.ReadFile(pids); len(strings.Fields(string(out))) == 2 {
+			at = strings.Fields(string(out))
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if at == nil {
+		t.Fatal("no git began")
+	}
+	b.stop()
+	for _, pid := range at {
+		if stat, err := os.ReadFile("/proc/" + pid + "/stat"); err == nil && !strings.Contains(string(stat), ") Z ") {
+			t.Errorf("process %s is there after the end: %s", pid, stat)
+		}
+	}
 }
 
 // gone checks that none of the processes that a script noted is left.
