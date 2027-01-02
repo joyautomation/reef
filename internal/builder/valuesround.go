@@ -386,9 +386,9 @@ func stayFlags(before []store.Flag) (out []store.Flag) {
 	return out
 }
 
-// landed is vs once a commit, which lists were read from, has the texts in wrote, by unit and ID. What was taken
-// back goes off the list. A limit is now as the commit has it, which the person saw to: else a start value would
-// be set aside when they take the limit back. read is what was written, over the files in before: one of those that
+// landed is vs once a commit, which lists were read from, has the texts in wrote, by unit and ID. One that
+// was taken back and is out again is settleBacks's. A limit is now as the commit has it, which the person saw to: else
+// a start value would be set aside when they take the limit back. read is what was written, over the files in before: one of those that
 // vs lacks was taken back meanwhile. The commit has it, so it is on its way back.
 func landed(read, vs []store.SetValue, before, lists map[string]*settable, wrote map[string]map[string]string) []store.SetValue {
 	vs = slices.Clone(vs)
@@ -416,8 +416,6 @@ func landed(read, vs []store.SetValue, before, lists map[string]*settable, wrote
 		}
 		now, _ := lists[v.Unit].list.Find(v.ID)
 		switch {
-		case now.Now == text && v.Back:
-			continue
 		case now.Now == text:
 			v.Over = ""
 		case now.Now == wrote[v.Unit][v.ID]: // and they set another one since
