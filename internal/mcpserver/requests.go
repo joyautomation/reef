@@ -474,7 +474,7 @@ func viewRequest(d api.Detail) requestView {
 		v.AskedIn = q.N
 	}
 	rm := roomIn(v)
-	// Before the texts that can fill the answer: what an agent only claims in the design is said whatever else is cut.
+	// Before the texts that can fill the answer: what is said of a change of the design is there whatever else is cut.
 	var claims, flags []flagView
 	for _, f := range d.Flags {
 		by := byReef

@@ -253,7 +253,9 @@ this text says `cuttle/system.yaml` and `cuttle/units/`, a `reef: 1` design has 
 **A change of the design restarts no controller.** `site.yaml`, `tests.yaml`, `approvers.yaml` and what is in `site/`, by exactly these
 names, are nothing that a unit runs on. Changed together with a unit's files, they restart that unit and no other. An instance goes by its
 own version of Reef here: one from before this rule restarts all its units for such a change. So **update Reef on every instance
-before the first change of a design**. The approval and the signed go-ahead are the same as for any other change.
+before the first change of a design**. Until then the card of each such change, a revert too, has the red flag `older-reef`. It names the instances that
+run an older Reef, and those that Reef knows nothing of, as no report says which version runs there (an instance without a report token never
+says it). It stops nothing, and it is as of the last round or rebase. The plan and the rollout don't name the units that such an instance restarts. The approval and the signed go-ahead are the same as for any other change.
 
 ### A change of the design in a system repo
 

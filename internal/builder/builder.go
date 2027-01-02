@@ -67,6 +67,9 @@ type Builder struct {
 	// TooOld are the instances, of names and of those that follow this builder now, that aren't
 	// known to read this version of system.yaml (report.Book). Nil: it is known of none.
 	TooOld func(ctx context.Context, version int, names []string) ([]string, error)
+	// NoDesign are those of names that aren't known to restart nothing for a change of the site design: old by what
+	// they reported, and silent when nothing says it (report.Book). Nil: it is known of none.
+	NoDesign func(names []string) (old, silent []string)
 	// Runs is what each unit runs, of those that commit wants or that run now: its commit,
 	// or "" (reconcile.Reconciler.Runs). Nil: nobody knows.
 	Runs func(commit string) (map[string]string, error)
@@ -1069,6 +1072,13 @@ func (b *Builder) toGating(ctx context.Context, id string, ing Ingested, round f
 		if err != nil {
 			return err
 		}
+		older, err := b.olderReef(ctx, x.Base, ing.Commit, changed)
+		if err != nil {
+			return err
+		}
+		if older != nil {
+			removed = append(removed, *older)
+		}
 		if l.Kind != store.RoundRevert { // Reef made that one
 			if l.Moves, err = b.movesIn(ctx, x.Base, ing.Commit, changed); err != nil {
 				return err
@@ -1387,7 +1397,8 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 			switch f.Kind {
 			case store.FlagRefusedChange, store.FlagSkipped, store.FlagTimedOut, store.FlagOverBudget,
 				store.FlagGateFailed, store.FlagRebaseMoved, store.FlagScreensUnseen, store.FlagNoChange, store.FlagLinksCut, store.FlagLinksBroken, store.FlagLinksOff,
-				store.FlagCIFailed, store.FlagRemoteRefused, store.FlagRemoteDiverged, store.FlagRemoteStopped, store.FlagUnchecked:
+				store.FlagCIFailed, store.FlagRemoteRefused, store.FlagRemoteDiverged, store.FlagRemoteStopped, store.FlagUnchecked,
+				store.FlagOlderReef:
 				continue
 			}
 			ps := append([]string{}, f.Paths...)
@@ -1417,6 +1428,10 @@ func rebaseFlags(x store.Request, changed []string, diffs []api.FileDiff, keys [
 		return strings.Join(parts, ";")
 	}
 	moved := sig(x.Flags) != sig(fresh)
+	// Other instances than the reviewer saw. That all of them have the newer Reef now takes nobody's approval back.
+	if older := olderOf(fresh); older != "" && older != olderOf(x.Flags) {
+		moved = true
+	}
 	// A moved verdict nobody has looked at yet stays: if main moved again
 	// before the send-back, the newer rebase compares against a round no
 	// one approved. It clears only when the decision names the round being
@@ -1714,6 +1729,13 @@ func (b *Builder) approved(ctx context.Context, r store.Request) error {
 		removed, err := b.removedFlags(ctx, r.ID, head, rp.Commit, diffs)
 		if err != nil {
 			return err
+		}
+		older, err := b.olderReef(ctx, head, rp.Commit, changed)
+		if err != nil {
+			return err
+		}
+		if older != nil {
+			removed = append(removed, *older)
 		}
 		seen, err := b.changedSince(ctx, r.Base, r.Latest().Commit)
 		if err != nil {

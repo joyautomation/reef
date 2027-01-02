@@ -413,7 +413,7 @@ func TestTheDesignsClaimsAreNeverCut(t *testing.T) {
 	for range 200 {
 		d.Flags = append(d.Flags, store.Flag{Kind: store.FlagInterlock, Severity: store.Red, Detail: strings.Repeat("x", 500)})
 	}
-	kinds := []store.FlagKind{store.FlagAgentSays, store.FlagDoubtGone, store.FlagValueMoved, store.FlagTweakWider}
+	kinds := []store.FlagKind{store.FlagAgentSays, store.FlagDoubtGone, store.FlagValueMoved, store.FlagTweakWider, store.FlagOlderReef}
 	for _, k := range kinds {
 		d.Flags = append(d.Flags, store.Flag{Kind: k, Severity: store.Amber, Detail: said, Paths: []string{"site.yaml"}})
 	}

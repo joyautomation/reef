@@ -676,6 +676,7 @@ const (
 	FlagValueMoved     FlagKind = "value-moved"     // a value of the design changed, and the design names no new source for it
 	FlagTweakWider     FlagKind = "tweak-wider"     // a tweak of the design is a person's now, moves another value, or its limits let more through
 	FlagClaimsUnread   FlagKind = "claims-unread"   // site.yaml can't be compared, so none of these four could be looked for
+	FlagOlderReef      FlagKind = "older-reef"      // another instance may restart all its units for a change of the design, as its Reef is older
 	FlagRunnerFailed   FlagKind = "runner-failed"   // the latest round ended without a tree; the card shows the last gated commit
 )
 
@@ -688,11 +689,11 @@ const (
 	Info  Severity = "info"
 )
 
-// OfTheDesign says whether the flag is about what an agent only claims in the site design. An agent that reads the
-// card gets these before anything that can fill its answer.
+// OfTheDesign says whether the flag is about what an agent only claims in the site design, or what a change of the
+// design does to another instance. An agent that reads the card gets these before anything that can fill its answer.
 func (k FlagKind) OfTheDesign() bool {
 	switch k {
-	case FlagAgentSays, FlagDoubtGone, FlagValueMoved, FlagTweakWider, FlagClaimsUnread:
+	case FlagAgentSays, FlagDoubtGone, FlagValueMoved, FlagTweakWider, FlagClaimsUnread, FlagOlderReef:
 		return true
 	}
 	return false
