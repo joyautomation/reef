@@ -37,6 +37,15 @@ export const besideText = (b: Beside) => `The agent asked ${b.questions.length =
 /** A clean rebase, or a person's values put into the change: what the agent said before it still is what there is to say. */
 const reefsOwn = (x: Round) => x.agent === 'reef' && (x.kind === 'rebase' || x.kind === 'values');
 
+const ofValues = (x: Round) => x.agent === 'reef' && x.kind === 'values';
+/** The round whose words the card shows as the agent's: a person's values that went into the change since take none of
+ * them back. put says which round did that. */
+export function saidBy(d: Detail): { round?: Round; put?: string } {
+	const round = d.rounds.findLast((x) => !ofValues(x));
+	const put = d.rounds.findLast((x) => ofValues(x) && !!x.commit && x.n > (round?.n ?? 0));
+	return { round, put: put && `After that, round ${put.n} put the values that a person set into the change.` };
+}
+
 /** Why the round for the drawing isn't shown (store.Drawing). */
 const DRAWING_WHY: Record<string, string> = {
 	failed: 'Its checks failed', more: 'It left more warnings than before', unseen: 'Its screens were not all looked at, so nobody can tell whether it is better',

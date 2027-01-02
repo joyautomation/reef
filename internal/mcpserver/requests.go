@@ -520,7 +520,12 @@ func viewRequest(d api.Detail) requestView {
 	}
 	v.Flags = keep(rm, flags)
 	if l != nil {
-		if f := l.Final; f != nil {
+		// The round that put a person's values in is Reef's, and the agent's words still are what there is to say.
+		said := l
+		for i := len(d.Rounds) - 1; i >= 0 && said.Kind == store.RoundValues; i-- {
+			said = &d.Rounds[i]
+		}
+		if f := said.Final; f != nil {
 			v.Summary = rm.fit(rm.quote(byAgent, f.Summary, 3000))
 			v.Assumptions = quotes(byAgent, f.Assumptions, 500)
 			v.Overrides = quotes(byAgent, f.Overrides, 500)

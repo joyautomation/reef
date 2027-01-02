@@ -72,6 +72,8 @@ func newSettable(get unitvalue.Get) *settable {
 		}
 		why := ""
 		switch {
+		case Protected("units/u/" + v.File):
+			why = "Reef doesn't change a file of this name"
 		case !ok || d.sets[v.Key] != v.Now:
 			why = "the list of what the change stands on doesn't have it as it is in the file"
 		case len(v.Unit) > maxValueText || len(tag) > maxValueText:
@@ -144,6 +146,35 @@ func sameLimit(now, was *float64, theirs ...string) bool {
 		return now == was
 	}
 	return *now == *was || slices.ContainsFunc(theirs, func(t string) bool { return t != "" && *now == limit(t) })
+}
+
+// live are those of vs, all of this unit, that still say something of its files. One that was taken back does as long as
+// the files have the person's number: with the one from before there it is done, and another one there is an agent's,
+// which nobody takes back.
+func (s *settable) live(vs []store.SetValue) []store.SetValue {
+	return slices.DeleteFunc(slices.Clone(vs), func(v store.SetValue) bool {
+		cur, ok := s.list.Find(v.ID)
+		return v.Back && ok && cur.Now != v.Over
+	})
+}
+
+// settleBacks takes those off x's list that are done once it has commit.
+func (b *Builder) settleBacks(ctx context.Context, x *store.Request, commit string) error {
+	for _, u := range unitsOf(*x, nil) {
+		vs := valuesOf(*x, u)
+		if !slices.ContainsFunc(vs, func(v store.SetValue) bool { return v.Back }) {
+			continue
+		}
+		s, err := b.settable(ctx, commit, u)
+		if err != nil {
+			return err
+		}
+		live := s.live(vs)
+		x.Values = slices.DeleteFunc(slices.Clone(x.Values), func(v store.SetValue) bool {
+			return v.Unit == u && !slices.ContainsFunc(live, func(l store.SetValue) bool { return l.ID == v.ID })
+		})
+	}
+	return nil
 }
 
 // isOf says whether now, which the files have, is v's: the person's own value, or the one that v took the place of.
@@ -244,13 +275,11 @@ func (b *Builder) keptAt(ctx context.Context, r store.Request, commit string, un
 		if err != nil {
 			return nil, err
 		}
+		vs = s.live(vs)
 		kept, _ := s.judge(vs)
 		for _, v := range vs {
 			if _, ok := kept[v.ID]; ok {
 				in, _ := s.list.Find(v.ID)
-				if v.Back && in.Now == v.Value {
-					continue // it was taken back, and is
-				}
 				out = append(out, keptValue{v, in})
 			}
 		}
@@ -397,7 +426,7 @@ func (s *settable) set(all []store.SetValue, by string, b api.ValuesBody, svc *S
 			_, held := before[id]
 			delete(before, id)
 			switch {
-			case old.Back && held: // it is on its way back
+			case old.Back && held && cur.Now == old.Over: // it is on its way back
 			case !old.Back && ok && isOf(old, cur.Now) && cur.Now != old.Was.Value:
 				old.Value, old.Over, old.Back, old.By, old.At = old.Was.Value, cur.Now, true, by, svc.Now().UTC()
 				next[at] = old
@@ -481,14 +510,12 @@ func valuesView(r store.Request, units []string, unit, commit string, s *settabl
 		out.Not = append(out.Not, api.ValueNot{File: cutShown(x.File), Name: cutShown(x.Name), Why: cutShown(x.Why)})
 	}
 	theirs := map[string]store.SetValue{}
-	vs := valuesOf(r, unit)
+	vs := s.live(valuesOf(r, unit))
 	kept, aside := s.judge(vs)
 	for _, v := range vs {
 		theirs[v.ID] = v
 		if why := aside[v.ID]; why != "" {
 			out.Aside = append(out.Aside, api.AsideValue{ID: v.ID, PersonValue: personValue(v), Why: why})
-		} else if cur, _ := s.list.Find(v.ID); v.Back && cur.Now == v.Value {
-			delete(kept, v.ID) // it was taken back, and is
 		}
 	}
 	// First those that have a person's value, so that none of these is left out.

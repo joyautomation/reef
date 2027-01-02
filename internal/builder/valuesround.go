@@ -16,8 +16,8 @@ import (
 // that failed for it would take the person's values with it.
 
 const (
-	whyValuesFailed = "Reef couldn't put the values that a person set into the change, and its log says why. This is the change without them"
-	whyValuesCut    = "Reef ended several times while it put the values that a person set into the change. This is the change without them"
+	whyValuesFailed = "Reef couldn't put the values that a person set into the change, and its log says why. This is the change without them. Take them back, or try again"
+	whyValuesCut    = "Reef ended several times while it put the values that a person set into the change. This is the change without them. Take them back, or try again"
 	whyNoValues     = "no value was left to put into the change, so it is as it was"
 )
 
@@ -116,7 +116,7 @@ func (b *Builder) putValues(ctx context.Context, r store.Request) error {
 	}
 	files, wrote := map[string][]byte{}, map[string]map[string]string{}
 	for _, u := range in.units {
-		kept, _ := in.lists[u].judge(valuesOf(r, u))
+		kept, _ := in.lists[u].judge(in.lists[u].live(valuesOf(r, u)))
 		set, err := in.lists[u].list.Set(kept)
 		if err != nil {
 			return fmt.Errorf("the values of %s: %w", u, err)
@@ -146,7 +146,7 @@ func (b *Builder) putValues(ctx context.Context, r store.Request) error {
 		x.Final = &store.FinalMessage{Summary: "The values that a person set.", Assumptions: []string{}, Overrides: []string{}, UnitsChanged: Units(ing.Changed)}
 	}, false, func(x *store.Request) {
 		x.Interrupted = 0
-		x.Values = landed(x.Values, then.lists, wrote)
+		x.Values = landed(r.Values, x.Values, in.lists, then.lists, wrote)
 	})
 }
 
@@ -170,8 +170,20 @@ func stayFlags(before []store.Flag) (out []store.Flag) {
 
 // landed is vs once a commit, which lists were read from, has the texts in wrote, by unit and ID. What was taken
 // back goes off the list. A limit is now as the commit has it, which the person saw to: else a start value would
-// be set aside when they take the limit back.
-func landed(vs []store.SetValue, lists map[string]*settable, wrote map[string]map[string]string) []store.SetValue {
+// be set aside when they take the limit back. read is what was written, over the files in before: one of those that
+// vs lacks was taken back meanwhile. The commit has it, so it is on its way back.
+func landed(read, vs []store.SetValue, before, lists map[string]*settable, wrote map[string]map[string]string) []store.SetValue {
+	vs = slices.Clone(vs)
+	for _, v := range read {
+		text, ok := wrote[v.Unit][v.ID]
+		if !ok || slices.ContainsFunc(vs, func(x store.SetValue) bool { return x.Unit == v.Unit && x.ID == v.ID }) {
+			continue
+		}
+		if was, _ := before[v.Unit].list.Find(v.ID); was.Now != text {
+			v.Value, v.Over, v.Back = was.Now, text, true
+			vs = append(vs, v)
+		}
+	}
 	kept := map[string]map[string]string{}
 	for u, s := range lists {
 		kept[u], _ = s.judge(valuesOf(store.Request{Values: vs}, u))
@@ -227,6 +239,7 @@ func (b *Builder) valuesIn(ctx context.Context, r store.Request) (inChange, erro
 		if err != nil {
 			return out, err
 		}
+		vs = s.live(vs)
 		out.units, out.lists[u] = append(out.units, u), s
 		kept, aside := s.judge(vs)
 		var hold []store.SetValue
@@ -263,11 +276,27 @@ func openText(open []store.SetValue) string {
 			names += ", "
 		}
 		names += inQuotesTo(v.ID, maxStandsName) + " of " + v.Unit
+		if v.Back {
+			names += " (taken back)"
+		}
 	}
 	if n := len(open) - most; n > 0 {
 		names += fmt.Sprintf(" and %d more", n)
 	}
-	if len(open) == 1 {
+	back := 0
+	for _, v := range open {
+		if v.Back {
+			back++
+		}
+	}
+	switch {
+	case back == len(open) && back == 1:
+		return "the change still has a value that a person took back: " + names + ". Put the values in once more, and the number from before is back"
+	case back == len(open):
+		return fmt.Sprintf("the change still has %d values that a person took back: %s. Put the values in once more, and the numbers from before are back", back, names)
+	case back > 0:
+		return fmt.Sprintf("%d values that a person set or took back aren't so in the change yet: %s. Put them in", len(open), names)
+	case len(open) == 1:
 		return "a value that a person set isn't in the change yet: " + names + ". Put it in, or take it back"
 	}
 	return fmt.Sprintf("%d values that a person set aren't in the change yet: %s. Put them in, or take them back", len(open), names)
@@ -291,6 +320,34 @@ func (b *Builder) approvesValues(ctx context.Context, r store.Request) ([]store.
 		has = append(has, v.SetValue)
 	}
 	return has, nil
+}
+
+// valuesMoved says what of the values that the approval of r stands for isn't in the files at commit, which is the
+// change on newer main, or "".
+func (b *Builder) valuesMoved(ctx context.Context, r store.Request, base, commit string) (string, error) {
+	if len(r.Values) == 0 {
+		return "", nil
+	}
+	r.Base, r.Rounds = base, append(slices.Clone(r.Rounds), store.Round{Commit: commit})
+	in, err := b.valuesIn(ctx, r)
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	if err != nil {
+		b.Logf("builder: %s: the values that a person set, on newer main: %v", r.ID, err)
+		return "the values that a person set couldn't be read again", nil
+	}
+	if len(in.open) > 0 {
+		return openText(in.open), nil
+	}
+	if r.Decision != nil {
+		for _, v := range r.Decision.Values {
+			if !slices.ContainsFunc(in.in, func(k keptValue) bool { return k.Unit == v.Unit && k.ID == v.ID && k.Value == v.Value }) {
+				return "a value that a person set doesn't fit it any more: " + inQuotesTo(v.ID, maxStandsName) + " of " + v.Unit, nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // state is what the card says of them.

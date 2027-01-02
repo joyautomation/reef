@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -456,6 +457,141 @@ func TestAValueSetWhileReefWrites(t *testing.T) {
 	puts(t, e, s, id)
 	if e.manifest(id) != tankYAML || len(e.get(id).Values) != 0 {
 		t.Errorf("%s %+v", e.manifest(id), e.get(id).Values)
+	}
+}
+
+// The same when they take it back: the commit has it, so it is on its way back, and not without a word in it.
+func TestAValueTakenBackWhileReefWrites(t *testing.T) {
+	e, s, id, _ := valuesEnv(t)
+	mustSet(t, e, s, id, levelSP, "62.5", high, "9s")
+	putIn(t, e, s, id)
+	e.b.WS = &afterReplace{Workspace: e.ws, do: func() { mustSet(t, e, s, id, levelSP, "null") }}
+	e.step()
+	e.b.WS = e.ws
+	e.want(id, store.Review)
+	if e.manifest(id) != in("50.0", "62.5", "5s", "9s") {
+		t.Fatal(e.manifest(id))
+	}
+	if v := valueOf(list(t, e, s, id), levelSP); v.Set == nil || !v.Set.Back || !v.Set.Open || v.Set.Value != "50.0" || v.Set.Was != "50.0" {
+		t.Errorf("%+v %+v", v, v.Set)
+	}
+	if err := approves(e, s, id); code(err) != api.CodeWrongState || !strings.Contains(err.Error(), "the change still has a value that a person took back") {
+		t.Errorf("an approval past it: %v", err)
+	}
+	puts(t, e, s, id)
+	if r := e.get(id); e.manifest(id) != in("5s", "9s") || len(r.Values) != 1 {
+		t.Errorf("%s %+v", e.manifest(id), r.Values)
+	}
+	if err := approves(e, s, id); err != nil {
+		t.Error(err)
+	}
+}
+
+// A value on its way back is done once an agent wrote over theirs: with the number from before, or with one of its own.
+func TestTakenBackAndThenAnAgentsRound(t *testing.T) {
+	for _, agents := range []string{"50.0", "70.0"} {
+		e, s, id, put := valuesEnv(t)
+		mustSet(t, e, s, id, levelSP, "62.5")
+		puts(t, e, s, id)
+		mustSet(t, e, s, id, levelSP, "null")
+		put(in("50.0", agents))
+		e.comment(id, "go on")
+		e.step()
+		if r := e.want(id, store.Review); len(r.Values) != 0 || valueOf(list(t, e, s, id), levelSP).Set != nil {
+			t.Errorf("%s: %+v", agents, r.Values)
+		}
+		put(in("50.0", "55.0")) // nothing of it comes back later
+		e.comment(id, "55")
+		e.step()
+		e.want(id, store.Review)
+		if err := approves(e, s, id); err != nil || e.manifest(id) != in("50.0", "55.0") {
+			t.Errorf("%s: %v", agents, err)
+		}
+	}
+}
+
+// One that is left on the list, as after a round for the drawing, writes over nobody's number, and a null takes it off.
+func TestOneTakenBackThatIsDone(t *testing.T) {
+	e, s, id, put := valuesEnv(t)
+	mustSet(t, e, s, id, levelSP, "62.5")
+	puts(t, e, s, id)
+	mustSet(t, e, s, id, levelSP, "null")
+	left := e.get(id).Values
+	put(in("50.0", "70.0"))
+	e.comment(id, "70")
+	e.step()
+	if _, err := e.st.Update(id, func(x *store.Request) error { x.Values = left; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	l := list(t, e, s, id)
+	if d, err := s.Get(e.ctx, front, id); err != nil || d.ValuesState.Open != 0 || valueOf(l, levelSP).Set != nil {
+		t.Errorf("%+v %v", d.ValuesState, err)
+	}
+	if kept, err := e.b.keptValues(e.ctx, e.get(id)); err != nil || len(kept) != 0 {
+		t.Errorf("for the agent: %+v %v", kept, err)
+	}
+	mustSet(t, e, s, id, high, "9s")
+	puts(t, e, s, id)
+	if r := e.get(id); e.manifest(id) != in("50.0", "70.0", "5s", "9s") || len(r.Values) != 1 {
+		t.Errorf("%s %+v", e.manifest(id), r.Values)
+	}
+	if _, err := e.st.Update(id, func(x *store.Request) error { x.Values = append(x.Values, left...); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	mustSet(t, e, s, id, levelSP, "null")
+	if r := e.get(id); len(r.Values) != 1 || r.Values[0].ID != high {
+		t.Errorf("%+v", r.Values)
+	}
+}
+
+// What lands is read once more on newer main: an approval is of the values that the files had.
+func TestValuesInWhatLands(t *testing.T) {
+	for _, c := range []struct{ tank, why string }{
+		{"", ""},
+		{in("50.0", "70.0"), "a value that a person set isn't in the change yet"},
+		{in("50.0", "62.5", "max: 100", "max: 60"), `a value that a person set doesn't fit it any more: "setpoint/LEVELSP/init" of tank`}, // git does this: TestMainChangesTheSameTag
+		{in("50.0", "62.5", `unit: "%"`, "unit: m"), `a value that a person set doesn't fit it any more: "setpoint/LEVELSP/init" of tank`},
+	} {
+		e, s, id, _ := valuesEnv(t)
+		mustSet(t, e, s, id, levelSP, "62.5")
+		puts(t, e, s, id)
+		if err := approves(e, s, id); err != nil {
+			t.Fatal(err)
+		}
+		e.ws.commitOnMain(map[string]string{"units/lift/programs/main.st": "PROGRAM other END_PROGRAM\n"})
+		if c.tank != "" {
+			e.ws.rebaseAdds = map[string]string{"units/tank/nautilus.yaml": c.tank}
+		}
+		e.step()
+		if c.why == "" {
+			if r := e.want(id, store.Applied); e.ws.file(r.Merge, "units/tank/nautilus.yaml") != in("50.0", "62.5") {
+				t.Error("it isn't on main")
+			}
+			continue
+		}
+		r := e.want(id, store.Review)
+		if r.Decision != nil || !slices.ContainsFunc(r.Flags, func(f store.Flag) bool { return f.Kind == store.FlagRebaseMoved && strings.Contains(f.Detail, c.why) }) {
+			t.Errorf("%+v", r.Flags)
+		}
+	}
+}
+
+// A file that Reef never writes offers nothing: a round for its values would fail each time.
+func TestNoValuesInAnEnvFile(t *testing.T) {
+	of := func(name string) *settable {
+		files := map[string]string{"nautilus.yaml": "name: tank\ntag-files: [" + name + "]\n", name: "- {name: SP, role: setpoint, init: 1}\n"}
+		return newSettable(func(n string, most int64) ([]byte, error) {
+			if f, ok := files[n]; ok {
+				return []byte(f), nil
+			}
+			return nil, fs.ErrNotExist
+		})
+	}
+	if s := of("more.yaml"); len(s.list.Values) != 1 {
+		t.Fatalf("%+v %+v", s.list.Values, s.list.Skips)
+	}
+	if s := of(".env.yaml"); len(s.list.Values) != 0 || len(s.not) != 1 || s.not[0].Why != "Reef doesn't change a file of this name" {
+		t.Errorf("%+v %+v", s.list.Values, s.not)
 	}
 }
 
