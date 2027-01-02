@@ -86,6 +86,15 @@ func LoadDesign(fsys fs.FS) (*Design, error) {
 
 // readDesign is LoadDesign without the hash.
 func readDesign(fsys fs.FS) (*Design, error) {
+	d, problems := designOf(fsys)
+	if len(problems) > 0 {
+		return nil, &DesignError{errors.New(strings.Join(problems, "\n  "))}
+	}
+	return d, nil
+}
+
+// designOf reads the design and lists every problem with it. Its Site is nil when site.yaml can't be read.
+func designOf(fsys fs.FS) (*Design, []string) {
 	site, ages, problems := loadSite(fsys)
 	tests, tprobs := loadTests(fsys, site != nil && site.Format() == manifest.FormatReef)
 	problems = append(problems, tprobs...)
@@ -97,10 +106,7 @@ func readDesign(fsys fs.FS) (*Design, error) {
 		rendered, rp = renderSwitches(fsys, site)
 		problems = append(problems, printables(rp)...)
 	}
-	if len(problems) > 0 {
-		return nil, &DesignError{errors.New(strings.Join(problems, "\n  "))}
-	}
-	return &Design{Site: site, Tests: tests, MaxAge: ages, SwitchConfig: rendered}, nil
+	return &Design{Site: site, Tests: tests, MaxAge: ages, SwitchConfig: rendered}, problems
 }
 
 // withoutGit is a design folder without git's own folder or file, at any depth: nothing in it is part of the
