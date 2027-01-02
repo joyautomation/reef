@@ -11,15 +11,18 @@ machine follows. The units run on. Never take this as the default for a real pla
 - **It can't be written to.** It starts `git upload-pack` itself, which only reads, and has no route for a push. It runs as a
   user of its own, who can only read the copy, its settings and the list of tokens. It refuses to start if it can
   write the copy or the folder of the tokens.
-- **It shows `main` and the go-ahead**, and the go-aheads from before Reef had its name. Other branches and commits can't be
-  fetched, by their id neither. Still put nothing secret into the repository: git doesn't promise to hide what is in the same one.
+- **It shows `main` and the go-ahead**, and all refs from before Reef had its name. Nothing else can be fetched: no other branch, commit
+  or tag, and no file or folder by its id. It takes only the calls that Reef's own fetches make: a
+  `git fetch` by hand can need `--no-tags`, and knows no depth but 1. A box that already knows an id can find out whether the copy has something with it. Still put nothing secret into the
+  repository: git doesn't promise to hide what is in the same one.
 - **Each box has a git token of its own**, for its own address `https://<address>:8444/git/<instance>`. A call without it starts nothing.
-- **Of `reef serve` it passes on one call**, the report of an instance. Everything else has the answer "not found".
+- **Of `reef serve` it passes on one call**, the report of an instance. Everything else has the answer "not found". It can't tell
+  who answers on `--runner-addr`: while `reef serve` is down, a user of this machine who takes that port gets the boxes' report tokens.
 - **Boxes know it by its key**, not by a CA. It speaks TLS 1.3 only. See [Know a server by its key](Git-server.md#know-a-server-by-its-key).
 - **The builder keeps the address that a report came from**, as box-serve saw it. Another user of the machine can't state one:
   the two share a secret. What runs as `reef`, a unit too, or as root, can. The address tells who held the token, and doesn't
   prove which machine it was. The page doesn't show it yet.
-- It writes no path, token or header of a call to its log.
+- Of a call it logs nothing but the box's name.
 
 Instances can't file requests over it, and runners can't use it.
 
@@ -30,13 +33,13 @@ The commands are for Ubuntu 24.04, with the builder and box-serve as services. T
 | | |
 |---|---|
 | `192.0.2.5` | the address of this machine in the site's network, and `192.0.2.0/24` that network |
-| `reef` | the user that runs `reef serve`, with the home `/var/lib/reef` |
+| `reef` | the user that runs `reef serve`, with the home `/var/lib/reef`, mode 0750 |
 | `/var/lib/reef/system.git`, `/var/lib/reef/state` | the system repository and serve's state folder |
 | `/var/lib/reef/keys/plc-1.key` | the builder's [signing key](Git-server.md#make-the-keys), and `plc-1` its instance |
 | `/usr/local/bin/reef`, `/usr/local/bin/naut` | the programs, owned by root |
 
-**1. A user for box-serve.** It can't sign in, and is in no group but its own. Don't put `reef` in that group either: whoever is in
-it can read the TLS key.
+**1. A user for box-serve.** It can't sign in, and is in no group but its own. Nobody else belongs in that group, `reef`
+neither: whoever is in it can read the TLS key and the whole copy, the changes that nobody approved too.
 
 ```sh
 sudo useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin reef-box
@@ -59,11 +62,11 @@ sudo chmod 0640 /etc/reef-box/tls.key
 head -c 32 /dev/urandom | base64 | sudo install -o reef -g reef-box -m 0440 /dev/stdin /etc/reef-box/secret
 ```
 
-**4. The bare copy** that the builder pushes to. `--shared=0644` keeps what is pushed later readable for box-serve, whatever
-the builder's umask is. The last line brings `main` there, by hand this once.
+**4. The bare copy** that the builder pushes to. Only `reef` and box-serve get into its folder: the copy has every branch, and another
+user of this machine would need no token there. `--shared=0644` keeps what is pushed later readable for box-serve, whatever the builder's umask is. The last line brings `main` there, by hand this once.
 
 ```sh
-sudo install -d -o reef -g reef -m 0755 /srv/reef
+sudo install -d -o reef -g reef-box -m 0750 /srv/reef
 cd /
 sudo -u reef git init --bare -b main --shared=0644 /srv/reef/plant.git
 sudo -u reef git --git-dir /var/lib/reef/system.git push file:///srv/reef/plant.git refs/heads/main:refs/heads/main
@@ -211,7 +214,7 @@ reef serve --state ~/state \
 
 - **Take a box's tokens away:** `sudo -u reef reef git-token revoke --box-serve /etc/reef-box/settings.json --name plc-2`, and
   `sudo -u reef reef instance-token revoke --state /var/lib/reef/state --name plc-2` for its reports.
-  Both count from the next call on, without a restart. The units on the box run on.
+  Both count from the next call on, without a restart. A fetch that runs goes on to its end, 10 minutes at most. The units on the box run on.
 - **See them:** `sudo -u reef reef git-token list --box-serve /etc/reef-box/settings.json`.
 
 ## When something changes
@@ -236,7 +239,9 @@ on its address, because the address isn't this machine's or the port is taken, s
 | "can write to ..." | its user owns the copy, or is in a group that may write there. Look at `id reef-box` and at step 4 |
 | "the settings have another one" | the pin in the settings isn't that of the key: `reef box-serve pin` prints the right one |
 | git "can't hand out" the copy, or "must be a bare repository that box-serve's user can read" | its user can't read all of it, often since it was made without `--shared=0644`. See below |
-| it runs, and at a box's call for git it asks "Can box-serve's user read all of" the copy? The box says "not our ref" | the same, for files that came later. See below |
+| the HEAD of the copy "must be refs/heads/main" | run the command that it names, as `reef` |
+| it runs, and says that a box "asked for something that isn't there, isn't shown, or can't be read". The box says "not our ref" | if that stays: the same, for files that came later. See below |
+| it runs, and says that a fetch of a box "was refused" | somebody used that box's token with another git call than Reef's |
 
 For a copy without `--shared=0644`:
 
@@ -249,3 +254,6 @@ sudo chmod -R a+rX /srv/reef/plant.git
 
 A call for git may take 10 minutes, the list of refs 1 minute, and 4 calls run at once, at most 3 of one box. A report may have 64 KB. One address has at most
 32 connections. What is over a limit is refused, and a box tries again by itself.
+
+The limits for each address don't stop somebody who has many: on the site's network, a few addresses are enough to take every connection, or
+every place for a report, without a token. Boxes then hear nothing new for as long as it goes on, and the units run on.
