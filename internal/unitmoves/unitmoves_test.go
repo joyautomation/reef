@@ -28,8 +28,13 @@ var errGit = errors.New("git is broken")
 
 func TestMayStart(t *testing.T) {
 	mv := func(unit, from, to, state string) goahead.Move {
-		return goahead.Move{Unit: unit, From: from, To: to, State: state}
+		m := goahead.Move{Unit: unit, From: from, To: to, State: state}
+		if state != goahead.Ordered {
+			m.Values = goahead.NoValues
+		}
+		return m
 	}
+	with := func(m goahead.Move) goahead.Move { m.Values = strings.Repeat("a", 64); return m }
 	const ordered, released = goahead.Ordered, goahead.Released
 	for name, c := range map[string]struct {
 		held       string // who has what by the version of this instance, a, in the go-ahead that landed; "" for no go-ahead
@@ -62,6 +67,14 @@ func TestMayStart(t *testing.T) {
 		"ordered, and signed by its old name":   {held: "tank:a", homes: "pump:a pump:b", builder: "b", mine: true, moves: []goahead.Move{mv("pump", "b", "a", ordered)}, want: "it was on b"},
 		"released":                              {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{mv("pump", "b", "a", released)}},
 		"released, and another home has no say": {held: "pump:a", homes: "pump:a pump:b pump:c", moves: []goahead.Move{mv("pump", "b", "a", released)}, want: "once a go-ahead says so of c. Or do it in two changes: first take pump out of system.yaml, and only when it has ended on c, put it on a with a new name"},
+
+		// It has saved values, which this Reef can't bring. Those that it had elsewhere on the way are no matter here.
+		"released, with values": {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{with(mv("pump", "b", "a", released))}, want: "it came from b with saved values, by the go-ahead number 7, and they aren't here"},
+		"off, with values":      {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{with(mv("pump", "b", "a", goahead.Off))}, want: "and they aren't here"},
+		"with values, and then on to here without": {held: "pump:a", homes: "pump:a pump:b pump:c",
+			moves: []goahead.Move{with(mv("pump", "b", "c", released)), mv("pump", "c", "a", released)}},
+		"ordered from one that never had it": {held: "tank:a", homes: "pump:a", moves: []goahead.Move{mv("pump", "b", "a", ordered)}},
+		"another unit with values":           {held: "pump:a", homes: "pump:a pump:b", moves: []goahead.Move{mv("pump", "b", "a", released), with(mv("tank", "b", "a", released))}},
 
 		// It went away: whatever version starts.
 		"away, ordered":   {held: "tank:a", homes: "pump:a tank:a", moves: []goahead.Move{mv("pump", "a", "b", ordered)}, want: "it went from here to b, by the go-ahead number 7. If it must run here, do it in two changes: first take pump out of system.yaml, and only when it has ended on b, put it on a with a new name"},

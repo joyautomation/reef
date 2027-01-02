@@ -159,7 +159,16 @@ func naut(t *testing.T, name, dir, body string, args ...string) *exec.Cmd {
 func TestNoClaimBesideAStranger(t *testing.T) {
 	g := released(t)
 	run := []string{"run", "-m", "nautilus.yaml"}
-	elsewhere := t.TempDir()
+	elsewhere, links := t.TempDir(), t.TempDir()
+	link := func(dir string) { // the links to units that some of these go by
+		for name, to := range map[string]string{"mine": "units/u", "below": "units/u/screens", "other": "units/v"} {
+			to = filepath.Join(links, "theirs", to)
+			if err := errors.Join(os.MkdirAll(to, 0o755), os.WriteFile(filepath.Join(to, "nautilus.yaml"), nil, 0o600), os.Symlink(to, filepath.Join(dir, name))); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	link(links)
 	for name, c := range map[string]struct {
 		bin, dir string
 		args     []string
@@ -176,6 +185,12 @@ func TestNoClaimBesideAStranger(t *testing.T) {
 		"from the folder units":     {"naut", "repo/units", []string{"run", "u"}, true},
 		"from another unit's":       {"naut", "repo/units/v", []string{"run", "../u"}, true},
 		"from below it":             {"naut", "units/u/screens", []string{"run", ".."}, true},
+		"by a link to it":           {"naut", "repo", []string{"run", "mine"}, true},
+		"by a link and a flag":      {"naut", "repo", []string{"run", "-m=mine/nautilus.yaml"}, true},
+		"by a link to below it":     {"naut", "repo", []string{"run", "below/.."}, true},
+		"by a whole path of a link": {"naut", "x", []string{"run", "-m", links + "/mine/nautilus.yaml"}, true},
+		"by a link to another one":  {"naut", "repo", []string{"run", "other"}, false},
+		"by a link that leads away": {"naut", "repo", []string{"run", "other/../v"}, false},
 		"with a flag and its value": {"naut", "repo", []string{"run", "-m=units/u/nautilus.yaml"}, true},
 		"relative to its project":   {"naut", "repo", []string{"run", "-m", "u/nautilus.yaml", "units"}, true},
 		"another unit":              {"naut", "units/u2", run, false},
@@ -185,7 +200,14 @@ func TestNoClaimBesideAStranger(t *testing.T) {
 		"the file manager":          {"nautilus", "units/u", nil, false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			p := naut(t, c.bin, filepath.Join(t.TempDir(), c.dir), "", c.args...)
+			dir := filepath.Join(t.TempDir(), c.dir)
+			if c.dir == "repo" {
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				link(dir)
+			}
+			p := naut(t, c.bin, dir, "", c.args...)
 			h := &releaseRig{t, g.h, g.r, g.ctx}
 			if !c.found {
 				h.yes()
@@ -424,11 +446,12 @@ func TestALookThatIsStuck(t *testing.T) {
 		waitFor(t, "the look to end", func() bool { return g.h.looking.Load() == nil })
 	}
 	procAt = d
-	g.no(contract.NoClaimCantLook, "pid 7 doesn't say")
+	g.no(contract.NoClaimCantLook, "pid 7 ")
+	time.Sleep(lookLimit) // whatever the first one said, it has been there for long now
 	procAt = old
-	lookLimit = time.Minute
 	began := time.Now()
-	g.no(contract.NoClaimCantLook, "pid 7 doesn't say") // no second look beside it
+	g.no(contract.NoClaimCantLook, "pid 7 hasn't said for", "ls -l /proc/7/cwd", "end it") // no second look beside it
+	lookLimit = time.Minute
 	if err := g.h.Start(g.ctx, "u", "c1"); err != nil {
 		t.Fatal(err)
 	}
@@ -447,7 +470,7 @@ func TestALookThatIsStuck(t *testing.T) {
 	g.h.Ctx = ctx
 	said := make(chan error)
 	go func() { _, err := g.h.Claim("u"); said <- err }()
-	waitFor(t, "the look", func() bool { at := g.h.looking.Load(); return at != nil && at.Load() == 7 })
+	waitFor(t, "the look", func() bool { at := g.h.looking.Load(); return at != nil && at.Load() != nil && at.Load().pid == 7 })
 	// A start meanwhile would need the lock of the unit's runs.
 	f, err := openLock(g.h.lock("u").Path)
 	if err != nil {
@@ -462,6 +485,86 @@ func TestALookThatIsStuck(t *testing.T) {
 		t.Errorf("serve ends: %v", err)
 	}
 	goOn()
+}
+
+// A look that is only slow is at some process at each moment. Nobody is told to end that one.
+func TestALookThatIsSlow(t *testing.T) {
+	g := released(t)
+	at := new(lookAt)
+	g.h.looking.Store(at)
+	says := func(hangs bool, has, not string) {
+		t.Helper()
+		_, err := g.h.Claim("u")
+		var no *NoClaim
+		if !errors.As(err, &no) || no.Code != contract.NoClaimCantLook || no.Hangs != hangs || !strings.Contains(no.Error(), has) || strings.Contains(no.Error(), not) {
+			t.Errorf("%+v, want %q and not %q", no, has, not)
+		}
+	}
+	at.Store(&spot{since: time.Now()})
+	says(false, "isn't over. It goes on", "pid")
+	at.Store(&spot{since: time.Now().Add(-2 * lookLimit)})
+	says(true, "for 6s it has waited for this machine to list them or to say whose they are. What to do: if this is still said in a few minutes, restart reef serve", "pid")
+	for pid := range 3 { // it is long under way, and came to this one just now
+		at.Store(&spot{pid + 5, time.Now()})
+		says(false, fmt.Sprintf("at pid %d now", pid+5), "end it")
+	}
+	at.Store(&spot{7, time.Now().Add(-2 * lookLimit)})
+	says(true, "pid 7 hasn't said for 6s", "goes on")
+	says(true, "If pid 7 has ended and this is still said, Reef itself waits for a folder that pid 7 was told: bring that folder back, or restart reef serve", "goes on")
+	g.h.looking.Store(nil)
+	g.yes()
+}
+
+// The look found a controller, and asks the system whose it is: that it waits there has to do with no process.
+func TestALookThatAsksForAUser(t *testing.T) {
+	g := released(t)
+	was, old := lookLimit, procAt
+	t.Cleanup(func() { lookLimit, procAt = was, old })
+	lookLimit = 100 * time.Millisecond
+	d := t.TempDir()
+	for p, body := range map[string]string{"self/mountinfo": "26 23 0:26 / /proc rw - proc proc rw\n", fmt.Sprintf("%d/stat", os.Getpid()): "", "7/stat": "7 (naut) S", "7/cmdline": "naut\x00run\x00"} {
+		p = filepath.Join(d, p)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(p), 0o755), os.WriteFile(p, []byte(body), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := filepath.Join(d, "7", "status") // a pipe that nobody writes to
+	if err := errors.Join(os.Symlink("/elsewhere/units/u", filepath.Join(d, "7", "cwd")), unix.Mkfifo(status, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	procAt = d
+	says := func(has string) {
+		t.Helper()
+		_, err := g.h.Claim("u")
+		if err == nil || !strings.Contains(err.Error(), has) || strings.Contains(err.Error(), "pid") {
+			t.Errorf("%v, want %q and no pid", err, has)
+		}
+	}
+	says("isn't over")
+	lookLimit = time.Minute
+	says("It goes on") // it asks only since a moment ago
+	lookLimit = 100 * time.Millisecond
+	time.Sleep(lookLimit)
+	says("restart reef serve")
+	w, err := os.OpenFile(status, os.O_RDWR, 0) // it waits for no reader
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(w, "Uid:\t0\t0\t0\t0")
+	w.Close()
+	waitFor(t, "the look to end", func() bool { return g.h.looking.Load() == nil })
+
+	// And before it is at the first process.
+	mounts := filepath.Join(d, "self", "mountinfo")
+	if err := errors.Join(os.Remove(mounts), unix.Mkfifo(mounts, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	says("restart reef serve")
+	if w, err = os.OpenFile(mounts, os.O_RDWR, 0); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+	waitFor(t, "that look to end", func() bool { return g.h.looking.Load() == nil })
 }
 
 // A run that couldn't have the lock at its start gets it once it can, and has it until it ends. Before that no unit is claimed.
@@ -717,6 +820,18 @@ func TestNoClaimBesideAnotherServe(t *testing.T) {
 		if got := b.unlocked(); !slices.Equal(got, []string{"unit:u"}) {
 			t.Errorf("%q", got)
 		}
+		// Also while no controller of it is there to be without the lock.
+		for end, seen := time.Now().Add(20*time.Second), false; !seen; time.Sleep(time.Millisecond) {
+			before := b.Sup.Unlocked()
+			err := b.nobodyHas(b.lock("other").Shared)
+			if seen = len(before) == 0 && len(b.Sup.Unlocked()) == 0; !seen && time.Now().After(end) {
+				t.Fatal("its controller never ends")
+			}
+			var no *NoClaim
+			if !errors.As(err, &no) || no.Code != contract.NoClaimNoLock {
+				t.Fatalf("the serve is without the lock: %v", err)
+			}
+		}
 		unix.Flock(int(f.Fd()), unix.LOCK_UN)
 		waitFor(t, "the serve to have it", func() bool { return b.shared["u"].has.Load() })
 		for range 20 {
@@ -726,6 +841,73 @@ func TestNoClaimBesideAnotherServe(t *testing.T) {
 		b.Stop("u")
 		g.yes()
 	})
+}
+
+// A lock whose file can't be opened when the unit starts keeps the start from nothing, and the serve has it once it can be.
+func TestTheServeGetsALockThatCouldNotBeOpened(t *testing.T) {
+	was := lockAgain
+	lockAgain = 20 * time.Millisecond
+	t.Cleanup(func() { lockAgain = was })
+	for name, c := range map[string]struct{ put, cure func(path string) error }{
+		"no folder":    {func(p string) error { return os.Remove(filepath.Dir(p)) }, func(p string) error { return os.Mkdir(filepath.Dir(p), 0o755) }},
+		"a folder":     {func(p string) error { return os.Mkdir(p, 0o755) }, os.Remove},
+		"a link":       {func(p string) error { return os.Symlink("/nowhere", p) }, os.Remove},
+		"a named pipe": {func(p string) error { return unix.Mkfifo(p, 0o644) }, os.Remove},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, ctx := fakeHost(t)
+			dir := filepath.Join(t.TempDir(), "lock")
+			if err := os.Mkdir(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			h.SystemLocks = filepath.Join(dir, "reef-s-")
+			path := h.lock("u").Shared
+			if err := c.put(path); err != nil {
+				t.Fatal(err)
+			}
+			if err := h.Start(ctx, "u", "c1"); err != nil {
+				t.Fatal(err)
+			}
+			hold := h.shared["u"]
+			time.Sleep(5 * lockAgain)
+			if hold.has.Load() {
+				t.Fatal("it has a lock that can't be had")
+			}
+			if err := c.cure(path); err != nil {
+				t.Fatal(err)
+			}
+			waitFor(t, "the serve to have it", hold.has.Load)
+			if alone(t, path) {
+				t.Error("the lock can be had alone")
+			}
+			// The controller got no file to hold, and only its next start gives it one. What is to be done says so.
+			waitFor(t, "the controller to run", func() bool { return h.Port("u") != 0 })
+			if err := h.nobodyHas(h.lock("other").Shared); err == nil || !strings.Contains(err.Error(), "restart reef serve") {
+				t.Errorf("%v", err)
+			}
+			h.Stop("u")
+			if !alone(t, path) {
+				t.Error("it is stopped, and somebody has the lock")
+			}
+		})
+	}
+}
+
+// A second start of a unit that gets past each look for a first one leaves no lock behind.
+func TestAHoldThatIsReplacedIsDropped(t *testing.T) {
+	h, ctx := fakeHost(t)
+	h.SystemLocks = filepath.Join(t.TempDir(), "reef-s-")
+	path := h.lock("u").Shared
+	h.mu.Lock()
+	h.init()
+	h.shared["u"] = holdShared(ctx, path)
+	h.mu.Unlock()
+	if err := h.Start(ctx, "u", "c1"); err != nil {
+		t.Fatal(err)
+	}
+	if h.Stop("u"); !alone(t, path) {
+		t.Error("the first hold is open still")
+	}
 }
 
 func TestRan(t *testing.T) {

@@ -17,7 +17,7 @@ type claims struct {
 	claim func(unit string) (reconcile.Released, error) // serve.NautHost.Claim
 	had   func(unit string) (bool, error)               // unitmoves.WasHere
 	logf  func(string, ...any)
-	said  map[string]string // unit -> the kind of answer that was logged last, a contract.NoClaim value or "" for the word that it is gone
+	said  map[string]string // unit -> the kind of answer that was logged last, "" for the word that it is gone
 }
 
 func claimsOf(nauts *serve.NautHost, name, state string, logf func(string, ...any)) *claims {
@@ -34,16 +34,19 @@ func (c *claims) of(l follow.Leaving, obeys string) (out []report.Leave) {
 			if err != nil && errors.Is(err, contract.ErrCutOff) {
 				return nil // serve ends
 			}
-			x, words := report.Leave{Unit: u.Unit}, "it has let go of "+u.Unit+", which goes to "+u.To
+			x, kind, words := report.Leave{Unit: u.Unit}, "", "it has let go of "+u.Unit+", which goes to "+u.To
 			if err == nil {
 				x.Claim = &report.Claim{Values: rel.Values, At: rel.At, Clean: rel.Clean}
 			} else {
-				x.Why, words = err.Code, "it can't say that it has let go of "+u.Unit+", which is to go to "+u.To+": "+err.Error()
+				x.Why, kind, words = err.Code, err.Code, "it can't say that it has let go of "+u.Unit+", which is to go to "+u.To+": "+err.Error()
 			}
-			if was, ok := c.said[u.Unit]; !ok || was != x.Why {
+			if err != nil && err.Hangs {
+				kind += ", hangs" // what to do is said only now
+			}
+			if was, ok := c.said[u.Unit]; !ok || was != kind {
 				c.logf("reef serve: to the builder: %s", words)
 			}
-			out, said[u.Unit] = append(out, x), x.Why
+			out, said[u.Unit] = append(out, x), kind
 		}
 	}
 	c.said = said

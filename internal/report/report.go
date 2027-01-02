@@ -47,7 +47,8 @@ const (
 	//	   instance that follows: a builder's own applies stop it as any unit that a version is without, with no release.
 	//	3: as 2, and the one that a unit leaves stops it by the order alone, with a copy of what it saved last, and says in its
 	//	   reports whether it has let go (Report.Leaves).
-	KnowsMoves = 3
+	//	4: as 3, and the one that gets a unit with saved values doesn't start it without them. It can't bring them yet.
+	KnowsMoves = 4
 
 	// KnowsDesign is what this Reef knows of the site design in a system repo, for Report.Design.
 	//	1: a change of the design's files alone restarts no unit.

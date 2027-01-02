@@ -1487,22 +1487,22 @@ func realPath(p string) string {
 // ErrNoGoAhead: the git server took none yet.
 var ErrNoGoAhead = errors.New("remote: no go-ahead yet")
 
-// Landed gives the go-ahead that the git server took last, as it is saved here. It asks no
+// Landed gives the go-ahead that the git server took last, as it is saved here, and its hash. It asks no
 // server, and waits for no push. ErrNoGoAhead when there is none, and an error when this Reef signs nothing.
-func (r *Remote) Landed(ctx context.Context) (goahead.Record, error) {
+func (r *Remote) Landed(ctx context.Context) (rec goahead.Record, hash string, err error) {
 	s := r.sign
 	if s == nil {
-		return goahead.Record{}, errors.New("remote: nothing is signed here")
+		return goahead.Record{}, "", errors.New("remote: nothing is signed here")
 	}
 	refs, err := s.store.GoRefs(ctx)
 	if err != nil {
-		return goahead.Record{}, err
+		return goahead.Record{}, "", err
 	}
 	if refs["go"] == "" {
-		return goahead.Record{}, ErrNoGoAhead
+		return goahead.Record{}, "", ErrNoGoAhead
 	}
 	k, err := s.mine(ctx, refs["go"])
-	return k.rec, err
+	return k.rec, k.landed().Hash, err
 }
 
 // LandedFor is Landed for a change that goes from one instance to the next, the zero value for none.

@@ -220,14 +220,14 @@ func reportOf(fo *follow.Follower, st api.InstanceStatus, naut string) report.Re
 }
 
 // signedOf is what the reports need of the go-ahead that landed last.
-func signedOf(rec goahead.Record, err error) (report.Signed, error) {
+func signedOf(rec goahead.Record, hash string, err error) (report.Signed, error) {
 	if errors.Is(err, remote.ErrNoGoAhead) {
 		return report.Signed{}, report.ErrNoneSigned
 	}
 	if err != nil {
 		return report.Signed{}, err
 	}
-	s := report.Signed{System: rec.System, Builder: rec.Builder, Term: rec.Term, Number: rec.Number, Commits: map[string]string{}}
+	s := report.Signed{System: rec.System, Builder: rec.Builder, Term: rec.Term, Number: rec.Number, Hash: hash, Moves: rec.Moves, Commits: map[string]string{}}
 	for _, i := range rec.Instances {
 		s.Commits[i.Name] = i.Commit
 	}

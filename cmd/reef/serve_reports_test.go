@@ -43,15 +43,16 @@ func TestUntickedReports(t *testing.T) {
 
 // A builder that has signed nothing yet is told from one whose go-ahead can't be read.
 func TestSignedOf(t *testing.T) {
-	if _, err := signedOf(goahead.Record{}, fmt.Errorf("x: %w", remote.ErrNoGoAhead)); !errors.Is(err, report.ErrNoneSigned) {
+	if _, err := signedOf(goahead.Record{}, "", fmt.Errorf("x: %w", remote.ErrNoGoAhead)); !errors.Is(err, report.ErrNoneSigned) {
 		t.Errorf("none yet: %v", err)
 	}
 	other := errors.New("x")
-	if _, err := signedOf(goahead.Record{}, other); err != other {
+	if _, err := signedOf(goahead.Record{}, "", other); err != other {
 		t.Errorf("unread: %v", err)
 	}
-	s, err := signedOf(goahead.Record{Builder: "a", Number: 3, Instances: []goahead.Instance{{Name: "b", Commit: "c1"}}}, nil)
-	if err != nil || s.Builder != "a" || s.Number != 3 || len(s.Commits) != 1 || s.Commits["b"] != "c1" {
+	s, err := signedOf(goahead.Record{Builder: "a", Number: 3, Instances: []goahead.Instance{{Name: "b", Commit: "c1"}},
+		Moves: []goahead.Move{{Unit: "well", From: "b", To: "a", State: goahead.Ordered}}}, "h", nil)
+	if err != nil || s.Hash != "h" || len(s.Moves) != 1 || s.Moves[0].Unit != "well" || s.Builder != "a" || s.Number != 3 || len(s.Commits) != 1 || s.Commits["b"] != "c1" {
 		t.Errorf("%+v %v", s, err)
 	}
 }

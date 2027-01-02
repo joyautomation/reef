@@ -81,9 +81,10 @@ func openShared(path string) (*os.File, error) {
 	return f, nil
 }
 
-// hold is the lock as the serve has it. One that couldn't be had is tried for until drop.
+// hold is the lock as the serve has it. One that couldn't be had is tried for until drop, and so is a file that couldn't be
+// opened.
 type hold struct {
-	f           *os.File
+	f           *os.File // until done is closed, only the goroutine of holdShared has it
 	has         atomic.Bool
 	ended, done chan struct{}
 }
@@ -92,13 +93,18 @@ func holdShared(ctx context.Context, path string) *hold {
 	f, has := shareLock(ctx, path)
 	o := &hold{f: f, ended: make(chan struct{}), done: make(chan struct{})}
 	o.has.Store(has || path == "")
-	if f == nil || has {
+	if o.has.Load() {
 		close(o.done)
 		return o
 	}
 	go func() {
 		defer close(o.done)
-		if lockLater(f, o.ended) {
+		if later(o.ended, func() bool {
+			if o.f == nil {
+				o.f, _ = openShared(path)
+			}
+			return o.f != nil && tryShared(o.f)
+		}) {
 			unshared.Delete(path)
 			o.has.Store(true)
 		}
@@ -116,9 +122,17 @@ func (o *hold) drop() {
 }
 
 // lockLater is for a run that started with f and without the lock on it. The child has the same open file, and the lock is on
-// that and not on a process: taken here, the child has it until it ends, whatever becomes of this process. A hold is such a
-// file without a child. It returns with true once it is, and with false when ended is closed first.
+// that and not on a process: taken here, the child has it until it ends, whatever becomes of this process.
 func lockLater(f *os.File, ended <-chan struct{}) bool {
+	return later(ended, func() bool { return tryShared(f) })
+}
+
+func tryShared(f *os.File) bool {
+	return unix.Flock(int(f.Fd()), unix.LOCK_SH|unix.LOCK_NB) == nil
+}
+
+// later returns with true once ok says so, and with false when ended is closed first.
+func later(ended <-chan struct{}, ok func() bool) bool {
 	t := time.NewTicker(lockAgain)
 	defer t.Stop()
 	for {
@@ -126,14 +140,14 @@ func lockLater(f *os.File, ended <-chan struct{}) bool {
 		case <-ended:
 			return false
 		case <-t.C:
-			if unix.Flock(int(f.Fd()), unix.LOCK_SH|unix.LOCK_NB) == nil {
+			if ok() {
 				return true
 			}
 		}
 	}
 }
 
-// lockAgain is the time between two tries of lockLater. A test shortens it.
+// lockAgain is the time between two tries of later. A test shortens it.
 var lockAgain = time.Second
 
 // waitShared tries for a moment, lockSettle. Who takes the lock alone (nobodyHas) has it for far less than that, or a run that

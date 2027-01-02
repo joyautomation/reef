@@ -31,13 +31,18 @@ func Ran(state, unit string) bool {
 type NoClaim struct {
 	Code string // a contract.NoClaim value
 	Err  error  // what a person can do about it
+	// Hangs: the look has stood at one process, or at none, for so long that a person has to see to that one. The same code without it
+	// comes first.
+	Hangs bool
 }
 
 func (e *NoClaim) Error() string { return e.Err.Error() }
 
 func (e *NoClaim) Unwrap() error { return e.Err }
 
-func noClaim(code, format string, a ...any) error { return &NoClaim{code, fmt.Errorf(format, a...)} }
+func noClaim(code, format string, a ...any) error {
+	return &NoClaim{Code: code, Err: fmt.Errorf(format, a...)}
+}
 
 // startCount has the starts of a unit that are under way, and all that there were.
 type startCount struct{ now, all int }
@@ -127,21 +132,36 @@ func (h *NautHost) claim(unit string) (reconcile.Released, error) {
 // lookLimit is how long a look over all processes may take. A test shortens it.
 var lookLimit = 3 * time.Second
 
+// lookAt is the process that a look is at, and since when.
+type lookAt = atomic.Pointer[spot]
+
+type spot struct {
+	pid   int // 0: at none, it lists them or asks for users
+	since time.Time
+}
+
 // look is procs.lookFor with a limit: a process that waits for a dead disk or network folder can keep whoever reads of it
 // waiting, for good. There is one look at a time, so no more than one waits so. The end of serve doesn't wait for it.
 func (h *NautHost) look(unit string) error {
-	stuck := func(at int64) error {
-		if at == 0 {
-			return cantLook("the look at the processes of this machine isn't over: %s doesn't answer. It is tried again", procAt)
+	stuck := func(l *lookAt) error {
+		s := l.Load()
+		switch {
+		case s.pid == 0 && time.Since(s.since) < lookLimit:
+			return cantLook("the look at the processes of this machine isn't over. It goes on")
+		case s.pid == 0:
+			return &NoClaim{contract.NoClaimCantLook, fmt.Errorf("the look at the processes of this machine isn't over, and for %s it has waited for this machine to list them or to say whose they are. What to do: if this is still said in a few minutes, restart reef serve", time.Since(s.since).Round(time.Second)), true}
+		case time.Since(s.since) < lookLimit: // the next one may be where it is a moment later: nothing is wrong with this one
+			return cantLook("the look at the processes of this machine isn't over yet. It is at pid %d now, and goes on", s.pid)
 		}
-		return cantLook("the look at the processes of this machine isn't over: pid %d doesn't say what it is. It can wait for a disk or a network folder that doesn't answer. What to do: see what it is (\"ls -l /proc/%[1]d/cwd\"), and end it or bring back what it waits for", at)
+		return &NoClaim{contract.NoClaimCantLook, fmt.Errorf("the look at the processes of this machine isn't over: pid %d hasn't said for %s what it is. It can wait for a disk or a network folder that doesn't answer. What to do: see what it is (\"ls -l /proc/%[1]d/cwd\"), and end it or bring back what it waits for. If pid %[1]d has ended and this is still said, Reef itself waits for a folder that pid %[1]d was told: bring that folder back, or restart reef serve", s.pid, time.Since(s.since).Round(time.Second)), true}
 	}
-	at := new(atomic.Int64)
+	at := new(lookAt)
+	at.Store(&spot{since: time.Now()})
 	if was := h.looking.Load(); was != nil || !h.looking.CompareAndSwap(nil, at) {
 		if was == nil {
 			was = at
 		}
-		return stuck(was.Load())
+		return stuck(was)
 	}
 	done := make(chan error, 1)
 	d := procs(procAt)
@@ -162,7 +182,7 @@ func (h *NautHost) look(unit string) error {
 	case <-ending:
 		return noClaim(contract.NoClaimCantLook, "the look was given up: %w", contract.ErrCutOff)
 	case <-t.C:
-		return stuck(at.Load())
+		return stuck(at)
 	}
 }
 
@@ -214,7 +234,7 @@ func (h *NautHost) nobodyHas(path string) error {
 // legacy.conf.
 func lockCure(path string) string {
 	if _, err := os.Lstat(path); err == nil {
-		return fmt.Sprintf("What to do: the file is there, so see whose it is (\"ls -l %[1]s\") and who has it (\"sudo fuser -v %[1]s\"). End what has it alone, or have its owner make it a plain file that all can read. A controller that runs gets the lock then, or at its next start", path)
+		return fmt.Sprintf("What to do: the file is there, so see whose it is (\"ls -l %[1]s\") and who has it (\"sudo fuser -v %[1]s\"). End what has it alone, or have its owner make it a plain file that all can read. A controller that runs gets the lock a moment later, or at its next start. If this is still said after that, restart reef serve", path)
 	}
 	return "What to do: if " + lockFolder + " can't be written by the user that runs reef serve, put the line \"d " + lockFolder +
 		" 1777 root root -\" into /etc/tmpfiles.d/00-reef.conf and run \"sudo systemd-tmpfiles --create /etc/tmpfiles.d/00-reef.conf\". Then restart reef serve"

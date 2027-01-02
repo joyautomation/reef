@@ -108,7 +108,7 @@ type NautHost struct {
 	starts    map[string]startCount // unit -> its starts, for Claim
 	shared    map[string]*hold      // unit -> this serve's own lock on RunLock.Shared, as long as it is in units
 
-	looking atomic.Pointer[atomic.Int64] // the look for Claim that isn't over, by the process that it looks at
+	looking atomic.Pointer[lookAt] // the look for Claim that isn't over
 
 	sumMu sync.Mutex
 	sums  map[string]nautFile // by path (nautSum)
@@ -577,6 +577,9 @@ func (h *NautHost) start(ctx context.Context, unit, commit, kind string, need bo
 	h.mu.Lock()
 	h.units[unit], h.roots[unit], h.exports[unit], h.carried[unit] = commit, udir, dir, carried
 	h.places[unit] = place
+	if was := h.shared[unit]; was != nil { // no start gets here while the unit runs: if one ever does, no hold stays open for good
+		was.drop()
+	}
 	h.shared[unit], held = held, nil
 	h.read[unit], h.began[unit] = false, time.Now()
 	h.versions[unit] = version
