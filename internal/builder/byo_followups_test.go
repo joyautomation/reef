@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -324,6 +325,28 @@ func TestFlagsRefusedProtectedPath(t *testing.T) {
 		if f.Kind == store.FlagProtected {
 			t.Errorf("a plain refusal raised protected-path: %+v", f)
 		}
+	}
+}
+
+// The card says why a change of approvers.yaml was refused, and shows one in red that reached a commit anyway.
+func TestFlagsApprovers(t *testing.T) {
+	said := func(changed []string, ing Ingested) (out []store.Flag) {
+		for _, f := range Flags(store.Request{}, changed, ing, store.Round{Kind: store.RoundRebase}, nil) {
+			if f.Kind == store.FlagProtected {
+				out = append(out, f)
+			}
+		}
+		return out
+	}
+	got := said(nil, Ingested{Refused: []Refusal{{Path: "approvers.yaml/x", Why: "a symlink"}}})
+	if len(got) != 1 || got[0].Severity != store.Red || !strings.Contains(got[0].Detail, WhyApprovers) || !slices.Equal(got[0].Paths, []string{"approvers.yaml/x"}) {
+		t.Errorf("refused: %+v", got)
+	}
+	if got := said([]string{"approvers.yaml"}, Ingested{}); len(got) != 1 || got[0].Severity != store.Red {
+		t.Errorf("in a commit: %+v", got)
+	}
+	if got := said([]string{"units/x/approvers.yaml"}, Ingested{}); len(got) != 0 {
+		t.Errorf("a unit's own file: %+v", got)
 	}
 }
 

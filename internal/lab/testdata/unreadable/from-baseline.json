@@ -1,0 +1,236 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 7,
+      "status": {
+        "blocked": 0,
+        "differs": 0,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 79,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 7,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "bmc/node2/bios/secureboot",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "bios",
+      "key": "SecureBoot",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "Enabled",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.bios.SecureBoot"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/firmware/bios",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "firmware",
+      "key": "bios",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "9.4",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.firmware.bios"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/firmware/bmc",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "firmware",
+      "key": "bmc",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "09.00.02",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.firmware.bmc"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/ntp",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "ntp",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "10.99.10.1",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.ntp"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/power-restore",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "power-restore",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "AlwaysOn",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.power-restore"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node2/present",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "present",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "10.99.99.12",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.addr"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node2/serial",
+      "layer": "bmc",
+      "entity": "node2",
+      "check": "serial",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "SIM-N2-0001",
+      "observed": "capture.json is not valid JSON",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node2.bmc.serial"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node2/2026-12-12T110000Z/capture.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    }
+  ]
+}

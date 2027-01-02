@@ -1,0 +1,50 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 1,
+      "status": {
+        "blocked": 0,
+        "differs": 0,
+        "failed": 0,
+        "manual": 1,
+        "missing": 0,
+        "ok": 85,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 85,
+        "none": 1,
+        "stale": 0
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "baseline/site-02/result",
+      "layer": "baseline",
+      "entity": "site-02",
+      "check": "result",
+      "status": "manual",
+      "freshness": "none",
+      "open": true,
+      "expected": "pass",
+      "observed": "no result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.site-02"
+      },
+      "evidence": [],
+      "tests": [
+        "site-02"
+      ],
+      "closer": "person"
+    }
+  ]
+}

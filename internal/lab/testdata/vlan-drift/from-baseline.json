@@ -1,0 +1,138 @@
+{
+  "fields": {
+    "summary": {
+      "total": 87,
+      "open": 4,
+      "status": {
+        "blocked": 0,
+        "differs": 2,
+        "failed": 2,
+        "manual": 0,
+        "missing": 0,
+        "ok": 83,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 87,
+        "none": 0,
+        "stale": 0
+      }
+    }
+  },
+  "added": [
+    {
+      "id": "switch/sw1/config/vlan_2030",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "vlan 30",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "observed": "vlan 30: name drift",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    }
+  ],
+  "gone": [],
+  "changed": [
+    {
+      "id": "baseline/net-01/result",
+      "layer": "baseline",
+      "entity": "net-01",
+      "check": "result",
+      "status": "failed",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "fail",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-03/result",
+      "layer": "baseline",
+      "entity": "net-03",
+      "check": "result",
+      "status": "failed",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "fail",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-03"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-03"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "switch/sw1/config/interface_20gigaethernet0_2f3",
+      "layer": "switch",
+      "entity": "sw1",
+      "check": "config",
+      "key": "interface GigaEthernet0/3",
+      "status": "differs",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "switchport access vlan 20; switchport mode access",
+      "observed": "switchport access vlan 10; switchport mode access",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.sw1.switch.config"
+      },
+      "evidence": [
+        {
+          "file": "running-config/fsos/v1/sw1/2026-12-12T110000Z/running-config.txt",
+          "taken_at": "2026-12-12T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01",
+        "net-03",
+        "net-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    }
+  ]
+}

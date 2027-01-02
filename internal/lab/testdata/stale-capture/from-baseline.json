@@ -1,0 +1,236 @@
+{
+  "fields": {
+    "summary": {
+      "total": 86,
+      "open": 7,
+      "status": {
+        "blocked": 0,
+        "differs": 0,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 86,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 0,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 79,
+        "none": 0,
+        "stale": 7
+      }
+    }
+  },
+  "added": [],
+  "gone": [],
+  "changed": [
+    {
+      "id": "bmc/node1/bios/secureboot",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "bios",
+      "key": "SecureBoot",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "Enabled",
+      "observed": "Enabled",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.bios.SecureBoot"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/Bios.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/firmware/bios",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "firmware",
+      "key": "bios",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "9.4",
+      "observed": "9.4",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.firmware.bios"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/firmware/bmc",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "firmware",
+      "key": "bmc",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "09.00.02",
+      "observed": "09.00.02",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.firmware.bmc"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/FirmwareInventory.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/ntp",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "ntp",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "10.99.10.1",
+      "observed": "10.99.10.1",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.ntp"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/Managers-1.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/power-restore",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "power-restore",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "AlwaysOn",
+      "observed": "AlwaysOn",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.power-restore"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/Bios.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "bmc/node1/present",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "present",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "10.99.99.11",
+      "observed": "10.99.99.11",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.addr"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/Systems-1.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "bmc/node1/serial",
+      "layer": "bmc",
+      "entity": "node1",
+      "check": "serial",
+      "status": "ok",
+      "freshness": "stale",
+      "open": true,
+      "expected": "SIM-N1-0001",
+      "observed": "SIM-N1-0001",
+      "design": {
+        "file": "site.yaml",
+        "path": "devices.node1.bmc.serial"
+      },
+      "evidence": [
+        {
+          "file": "redfish-inventory/v1/node1/2026-12-03T120000Z/Systems-1.json",
+          "taken_at": "2026-12-03T12:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01",
+        "hw-02",
+        "hw-03",
+        "hw-04",
+        "site-01"
+      ],
+      "closer": "person"
+    }
+  ]
+}

@@ -405,6 +405,34 @@ func TestNotCheckedIsNeverCut(t *testing.T) {
 	}
 }
 
+// What an agent only claims in the design is in the answer whatever fills it, and in the card's words.
+func TestTheDesignsClaimsAreNeverCut(t *testing.T) {
+	d := aDetail()
+	said := strings.Repeat("y", 455) + " and 7 more"
+	d.Flags = nil
+	for range 200 {
+		d.Flags = append(d.Flags, store.Flag{Kind: store.FlagInterlock, Severity: store.Red, Detail: strings.Repeat("x", 500)})
+	}
+	kinds := []store.FlagKind{store.FlagAgentSays, store.FlagDoubtGone, store.FlagValueMoved, store.FlagTweakWider, store.FlagOlderReef}
+	for _, k := range kinds {
+		d.Flags = append(d.Flags, store.Flag{Kind: k, Severity: store.Amber, Detail: said, Paths: []string{"site.yaml"}})
+	}
+	d.Text = strings.Repeat("t", 6000)
+	d.Rounds[1].Plan = nil
+	for range 50 {
+		d.Rounds[1].Plan = append(d.Rounds[1].Plan, strings.Repeat("p", 2000))
+	}
+	v := viewRequest(d)
+	if len(v.Flags) < len(kinds) || !v.Truncated {
+		t.Fatalf("%d flags, truncated %v", len(v.Flags), v.Truncated)
+	}
+	for i, k := range kinds {
+		if f := v.Flags[i]; f.Kind != k || f.Detail.Text != said || f.Detail.Cut || f.Detail.By != byReef {
+			t.Errorf("%s: %+v", k, f)
+		}
+	}
+}
+
 func TestGetRequest(t *testing.T) {
 	e := setup(t)
 	cs := e.connect("laptop")

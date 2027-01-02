@@ -1,0 +1,21 @@
+!
+! lab-site synthetic switch configuration (hand-written, not from any device)
+!
+hostname {{.Hostname}}
+!
+{{range .VLANs}}vlan {{.ID}}
+ name {{.Name}}
+!
+{{end}}{{range .Ports}}interface {{.Name}}
+{{- if eq .Mode "access"}}
+ switchport mode access
+ switchport access vlan {{.VLAN}}
+{{- else}}
+ switchport mode trunk
+ switchport trunk allowed vlan {{.Allowed}}
+{{- end}}
+!
+{{end}}interface vlan 10
+ ip address {{.Mgmt}} 255.255.255.0
+!
+end

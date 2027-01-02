@@ -1,0 +1,5 @@
+version: 1
+instances:
+  - name: lab-1
+assign:
+  - { unit: plc1, on: lab-1 }

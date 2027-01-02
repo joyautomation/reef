@@ -320,3 +320,39 @@ func TestTooOld(t *testing.T) {
 		t.Error("no go-ahead can be read, and nobody is too old")
 	}
 }
+
+// Who hasn't said that a change of the design restarts nothing there. It is kept over a restart of the builder.
+func TestNoDesign(t *testing.T) {
+	d := newDesk(t)
+	ask := func(when, old, silent string) {
+		t.Helper()
+		o, s := d.NoDesign([]string{"b", "new"})
+		if got := strings.Join(o, " "); got != old {
+			t.Errorf("%s: old: %q", when, got)
+		}
+		if got := strings.Join(s, " "); got != silent {
+			t.Errorf("%s: silent: %q", when, got)
+		}
+	}
+	ask("nobody reported", "", "b new")
+	d.send("b", good(1)) // from a Reef that doesn't know the field
+	ask("no field", "b", "new")
+	newer := `{"v":2}`
+	d.send("b", newer)
+	ask("no field, and then a newer form", "", "b new")
+	p := good(2)
+	p.Design = KnowsDesign
+	d.send("b", p)
+	d.open()
+	d.at = d.at.Add(1000 * time.Hour)
+	ask("said long ago", "", "new")
+	d.send("b", newer)
+	ask("said, and then a newer form", "", "new")
+	d.send("b", good(3))
+	ask("put back to an older Reef", "b", "new")
+	for _, bad := range []int{-1, 1<<20 + 1} {
+		if p.Design = bad; p.check() == nil {
+			t.Errorf("%d was taken", bad)
+		}
+	}
+}

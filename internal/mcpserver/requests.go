@@ -474,6 +474,21 @@ func viewRequest(d api.Detail) requestView {
 		v.AskedIn = q.N
 	}
 	rm := roomIn(v)
+	// Before the texts that can fill the answer: what is said of a change of the design is there whatever else is cut.
+	var claims, flags []flagView
+	for _, f := range d.Flags {
+		by := byReef
+		if f.Source == store.SourceRunner {
+			by = byRunner
+		}
+		x := flagView{Kind: f.Kind, Severity: f.Severity, Detail: rm.quote(by, f.Detail, 500), Paths: names(first(rm, f.Paths, maxPaths))}
+		if f.Kind.OfTheDesign() {
+			claims = append(claims, x)
+		} else {
+			flags = append(flags, x)
+		}
+	}
+	v.Flags = keep(rm, claims)
 	// The questions have their room kept, up to half: a long request text mustn't take it.
 	held := 0
 	if q != nil {
@@ -510,15 +525,7 @@ func viewRequest(d api.Detail) requestView {
 		v.LeftOut, v.LeftOutMore = quotes(byAgent, q.LeftOut, 300), q.LeftOutMore
 	}
 	v.Plan = viewPlan(rm, d)
-	var flags []flagView
-	for _, f := range d.Flags {
-		by := byReef
-		if f.Source == store.SourceRunner {
-			by = byRunner
-		}
-		flags = append(flags, flagView{Kind: f.Kind, Severity: f.Severity, Detail: rm.quote(by, f.Detail, 500), Paths: names(first(rm, f.Paths, maxPaths))})
-	}
-	v.Flags = keep(rm, flags)
+	v.Flags = append(v.Flags, keep(rm, flags)...)
 	if l != nil {
 		if f := l.Final; f != nil {
 			v.Summary = rm.fit(rm.quote(byAgent, f.Summary, 3000))

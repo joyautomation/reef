@@ -1,0 +1,301 @@
+{
+  "fields": {
+    "summary": {
+      "total": 87,
+      "open": 11,
+      "status": {
+        "blocked": 0,
+        "differs": 0,
+        "failed": 0,
+        "manual": 0,
+        "missing": 0,
+        "ok": 76,
+        "unexpected": 0,
+        "unobserved": 0,
+        "unreachable": 0,
+        "unreadable": 11,
+        "unverified": 0
+      },
+      "freshness": {
+        "fresh": 86,
+        "none": 1,
+        "stale": 0
+      }
+    }
+  },
+  "added": [
+    {
+      "id": "baseline/results/run/2026-12-12t110000z",
+      "layer": "baseline",
+      "entity": "results",
+      "check": "run",
+      "key": "2026-12-12T110000Z",
+      "status": "unreadable",
+      "freshness": "none",
+      "open": true,
+      "observed": "results.json cannot be read",
+      "evidence": [
+        {
+          "file": "2026-12-12T110000Z/results.json",
+          "taken_at": ""
+        }
+      ],
+      "closer": "person"
+    }
+  ],
+  "gone": [],
+  "changed": [
+    {
+      "id": "baseline/hw-01/result",
+      "layer": "baseline",
+      "entity": "hw-01",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/hw-02/result",
+      "layer": "baseline",
+      "entity": "hw-02",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/hw-03/result",
+      "layer": "baseline",
+      "entity": "hw-03",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-03"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-03"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/hw-04/result",
+      "layer": "baseline",
+      "entity": "hw-04",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.hw-04"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "hw-04"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-01/result",
+      "layer": "baseline",
+      "entity": "net-01",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-01"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-02/result",
+      "layer": "baseline",
+      "entity": "net-02",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-02"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-03/result",
+      "layer": "baseline",
+      "entity": "net-03",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-03"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-03"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/net-04/result",
+      "layer": "baseline",
+      "entity": "net-04",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.net-04"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z"
+        }
+      ],
+      "tests": [
+        "net-04"
+      ],
+      "closer": "tool"
+    },
+    {
+      "id": "baseline/site-01/result",
+      "layer": "baseline",
+      "entity": "site-01",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.site-01"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z",
+          "by": "lab-user"
+        }
+      ],
+      "tests": [
+        "site-01"
+      ],
+      "closer": "person"
+    },
+    {
+      "id": "baseline/site-02/result",
+      "layer": "baseline",
+      "entity": "site-02",
+      "check": "result",
+      "status": "unreadable",
+      "freshness": "fresh",
+      "open": true,
+      "expected": "pass",
+      "observed": "an unreadable run is newer than this result",
+      "design": {
+        "file": "tests.yaml",
+        "path": "tests.site-02"
+      },
+      "evidence": [
+        {
+          "file": "2026-12-11T110000Z/results.json",
+          "taken_at": "2026-12-11T11:00:00Z",
+          "by": "lab-user"
+        }
+      ],
+      "tests": [
+        "site-02"
+      ],
+      "closer": "person"
+    }
+  ]
+}

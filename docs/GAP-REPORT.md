@@ -4,6 +4,8 @@ The gap report answers one question: **what in the design is not in place yet?**
 
 Only `reef gap` is in this repository so far. This text also speaks of collectors, `reef apply`,
 `reef import`, `reef-lab` and a page (`reef ui`), and of their packages; they are not here yet.
+The virtual site is here: its design, its scenarios and the renderers of its captures are in `internal/lab`, whose tests
+hold `reef gap` to one report for each scenario.
 A section that is wholly about one of those says so at its top.
 
 Cuttle is what Reef was called before. The key `plc.cuttle`, and the folder `cuttle/` of an
@@ -137,6 +139,7 @@ folder holds has no limit, nor has what `git` reads in the design's `.git`.
 | what a template makes | 4 MiB, and 16 KiB in one `print`, `printf`, `html` or the like |
 | the time that `git` gets for all units together | 30 seconds; a unit without an answer by then has no design tree |
 | what a template does | 1,000,000 steps, so templates and ranges within each other end |
+| the folder `site/`, in Reef's gate only | 2,000 files and folders, 10 deep, and 64 MiB together |
 | what the VLAN lists of one config expand to | 262,016 lines (4094 VLANs, 64 times); a list past it is not expanded and never counts as membership |
 
 ### Captures folder
@@ -248,6 +251,48 @@ Each file that `site.yaml` names (`switch.config`, `profile`, `bmc.tls.ca`, `aut
 `manifest` of a source, `symbols`, `mimic` and `scene`) is written as a clean path that begins with `site/`, and
 has to be there. A file in `site/` that nothing names is an error. There is no `cuttle/` folder: where
 this text says `cuttle/system.yaml` and `cuttle/units/`, a `reef: 1` design has `system.yaml` and `units/`.
+
+**A change of the design restarts no controller.** `site.yaml`, `tests.yaml`, `approvers.yaml` and what is in `site/`, by exactly these
+names, are nothing that a unit runs on. Changed together with a unit's files, they restart that unit and no other. An instance goes by its
+own version of Reef here: one from before this rule restarts all its units for such a change. So **update Reef on every instance
+before the first change of a design**. Until then the card of each such change, a revert too, has the red flag `older-reef`. It names the instances that
+run an older Reef, and those that Reef knows nothing of, as no report says which version runs there (an instance without a report token never
+says it). It stops nothing, and it is as of the last round or rebase. The plan and the rollout don't name the units that such an instance restarts. The approval and the signed go-ahead are the same as for any other change.
+
+### A change of the design in a system repo
+
+Reef's gate loads the design in the tree of the change, with this loader, when the change touches `site.yaml`, `tests.yaml`, `site/`,
+`system.yaml` or a unit's `plant.yaml`, or adds or removes a unit. A repo without `site.yaml` has no design, and then a change of the
+other files of one fails, since nothing checks them.
+
+- **A design that doesn't load fails the check,** with the loader's words, the file and the line. That a unit's `on` differs from
+  `system.yaml`, or a piece of equipment from the unit's `plant.yaml`, is no such problem and stops nothing. Nothing compares these yet.
+- **An `argonaut: 1` design fails it too.** A system repo's design is a `reef: 1` one. One that is there already blocks only a change
+  that touches it.
+- **A revert is never stopped by the design,** whatever it leaves, nor is a change that takes units or instances out of `system.yaml`, adds none and leaves the design's files alone. The card has the problems as warnings.
+  The same goes for a change that doesn't touch a design which didn't load before either.
+- The loader runs in the gate's sandbox, with its time and memory, and reads no more of `site/` than the table under
+  [Limits](#limits) says. It follows no link. A design that it can't finish fails the check.
+
+**An agent's request never changes `approvers.yaml`,** the design's list of who may approve a change of it. Reef doesn't read the list yet: whose
+approval and signature counts is as before. A change, a deletion, a rename or a folder in its place is refused, main's version stays, and the card says so. Nothing in the app changes the file: a person does it in git.
+
+**What the agent only claims is flagged on the card.** It writes the file, so the file can't prove what a person said. Reef compares
+`site.yaml` with what it was, and flags:
+
+| Flag | What |
+|---|---|
+| `agent-says` | a new or changed `from: talk` or `by`: "the agent says that "Ana" said this". It is red when the value is another one than before, or gone, and says so. Amber: a new item or value, or one that stayed |
+| `doubt-gone` (red) | an `assumed`, a source in `others` or an `unverified` that is gone, also with its item |
+| `value-moved` (red) | a value that is another one, or gone, for which no new source is named: its `about`, or that of its item, says the same as before, or less, or there is none |
+| `tweak-wider` (red) | a tweak that is a person's now (`by: person`) or a person's whose `set` names another value, and a `min` or `max` that lets more through than before, or than that of the tweak that moved the same value |
+| `claims-unread` (red) | `site.yaml` can't be compared, so none of these was looked for |
+
+`value-moved` is about the values of places, devices, networks, instances, units, equipment, links and flows. An item with another id, or a
+link or flow without `id` that ends elsewhere, counts as a new one: only the doubts of the old one are flagged then.
+
+Reef keeps no person's message or click for a value yet, so each such claim is flagged. A long list is cut, with the count of the rest. A revert has
+none of these flags: a person asked for it.
 
 ### How it is written
 
@@ -438,8 +483,10 @@ reef reads only its contract fields (`schema`, `diagnostics[].file/line/severity
   other capitals or with `-` for the dot (`reef.instance/v2`, `reef.instance/V1`, `reef-instance/v1`, no version), whatever its other
   captures say, older or newer. Take such a capture out of the folder, and collect again. None is
   ever `ok`.
-- **What an instance says after a restart.** `apply_result` is `none` until the first apply after the
-  instance started, and `applied_at` is then `null`. Only `ok` counts, so such a unit is `differs`.
+- **What an instance says after a restart.** A start is itself an apply of the instance's units. So
+  `apply_result` is `none`, and `applied_at` `null`, only until that first apply is through, and a
+  healthy unit has its result again right after a restart. A unit that the start couldn't bring to its
+  version says so (`failed` or `rolled-back`). Only `ok` counts, so anything else is `differs`.
 - **Applied tree (`plc/<id>/applied`).** The instance's capture lists the unit, `apply_result`
   and `health` are both `ok` (anything else is `differs`), and the unit's `tree` equals the tree
   id of the design's `cuttle/units/<unit>`. Trees, not commits. The design's tree id is a gap
@@ -632,7 +679,7 @@ host that is not clustered answers `incus cluster list` with an error, so its ca
 twice, is `unreadable` for the findings that read it. An instance name that escapes like a
 declared one gets a `~` marker, so two findings never share an ID.
 
-**Stand-ins** (`reef-lab` and `internal/collect` are not here yet). The virtual site has no
+**Stand-ins** (`internal/lab` renders them; `reef-lab` and `internal/collect` are not here yet). The virtual site has no
 clustered Incus and no Kubernetes. `reef-lab collect
 incus-inventory hv` and `kube-inventory k8s` render the design's state plus the lab's injected
 faults in the same raw shapes, with `"stand_in": true` and collector `lab-stand-in`. Such a
@@ -806,6 +853,15 @@ a fix worked. The text output hides `ok` by default.
   *after* that one (the finding's own evidence capture, which for a `naut-check` finding is not the
   instance capture), never at or before it. `held` and `recurred` need a fresh instance capture. Request ids and states are shown only if
   they are `[a-z0-9-]`, since they come from outside.
+- **Which requests are open.** `applied`, `rejected`, `failed` and `apply-failed` are ends. A
+  `planned` request changed nothing, so it is passed over: no note, and no attempt. Every other state
+  is open ("not filed again"), also one that this version doesn't know. The capture has the state as
+  Reef tells it to a service: `merged` reads `applied`, `rolling-out` reads `applying`, and `stopped`
+  reads `apply-failed`. So a stopped rollout counts as an ended try, although it isn't over: a person
+  may still have it go on. `applied-here` and `unconfirmed` are open, since a unit on another
+  instance isn't confirmed. The README tells a program that waits for `applied` to take these two as
+  well; this report is stricter. Reef doesn't change such a request by itself, also when the other
+  instances report that they run it, so a gap with one behind it isn't filed again.
 - **`closer`** is the check's static default: `tool`, `agent` or `person`. The report does not
   decide how a gap gets closed. Providers and cuttle do that.
 - **Secrets are redacted** in `observed` and in config-line keys (password hashes, SNMP
