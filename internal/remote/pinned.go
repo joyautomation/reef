@@ -100,11 +100,15 @@ func (p *pinTry) passed(ctx context.Context, try func(context.Context) error) er
 		return nil
 	}
 	select {
-	case p.turn <- struct{}{}:
-		defer func() { <-p.turn }()
-	case <-ctx.Done():
-		return errors.New("--follow-pin: the git server isn't asked, as Reef is still trying whether this machine's git keeps to a pin")
+	case p.turn <- struct{}{}: // also when ctx is over: nobody else is trying then
+	default:
+		select {
+		case p.turn <- struct{}{}:
+		case <-ctx.Done():
+			return errors.New("--follow-pin: the git server isn't asked, as Reef is still trying whether this machine's git keeps to a pin")
+		}
 	}
+	defer func() { <-p.turn }()
 	if p.ok || p.err != nil && time.Since(p.ended) < pinAgain {
 		return p.err
 	}

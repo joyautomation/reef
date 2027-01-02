@@ -485,6 +485,13 @@ func TestAWaitForATryEndsWithItsOwnTime(t *testing.T) {
 	if err := <-first; err != nil {
 		t.Error(err)
 	}
+	over, stop := context.WithCancel(ctx)
+	stop()
+	for range 50 { // which of two that are ready is taken is chance
+		if err := p.passed(over, nil); err != nil {
+			t.Fatalf("nobody tries, and the time is over: %v", err)
+		}
+	}
 	if err := p.passed(ctx, func(context.Context) error { t.Error("tried again after it had passed"); return nil }); err != nil {
 		t.Error(err)
 	}
